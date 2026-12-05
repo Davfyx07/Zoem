@@ -8,7 +8,7 @@ import (
 func TestNuevoReq(t *testing.T) {
 	mkProject(t, nil)
 	code, out, errs := runCmd("nuevo", "req", "--tipo", "FUN", "--titulo", "Login")
-	if code != 0 || !strings.Contains(out, "creado: zoem/requisitos/REQ-FUN-001.yaml") {
+	if code != 0 || !strings.Contains(out, "creado: zoem/requisitos/REQ-FUN-001.md") {
 		t.Fatalf("code=%d out=%q err=%q", code, out, errs)
 	}
 }

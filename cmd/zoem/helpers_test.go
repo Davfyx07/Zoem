@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -12,6 +13,9 @@ func mkProject(t *testing.T, files map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
 	for rel, body := range files {
+		if strings.HasPrefix(rel, "zoem/") && strings.HasSuffix(rel, ".md") && !strings.HasPrefix(body, "---\n") {
+			body = "---\n" + body + "---\n"
+		}
 		p := filepath.Join(root, rel)
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)

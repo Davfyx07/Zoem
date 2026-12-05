@@ -1,3 +1,4 @@
+---
 id: TC-NFR-001-A
 requisito: REQ-NFR-001
 modulo: Seguridad de Red / API Gateway
@@ -8,3 +9,7 @@ prioridad: Alta
 esperado: El servidor rechaza el handshake TLS 1.2.
 automatizada: true
 archivo: tests/tls_test.go
+---
+
+## Notas
+Ejemplo tomado de la plantilla ISO.

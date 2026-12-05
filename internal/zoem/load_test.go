@@ -10,9 +10,9 @@ import (
 
 func TestLoadReadsAllKinds(t *testing.T) {
 	root := t.TempDir()
-	writeFile(t, root, "zoem/requisitos/REQ-FUN-001.yaml", validReq("REQ-FUN-001", "Aprobado"))
-	writeFile(t, root, "zoem/pruebas/TC-FUN-001-A.yaml", validTC("TC-FUN-001-A", "REQ-FUN-001", false, ""))
-	writeFile(t, root, "zoem/defectos/BUG-001.yaml", "id: BUG-001\ncaso: TC-FUN-001-A\nresumen: falla\nestado: Abierto\n")
+	writeFile(t, root, "zoem/requisitos/REQ-FUN-001.md", validReq("REQ-FUN-001", "Aprobado"))
+	writeFile(t, root, "zoem/pruebas/TC-FUN-001-A.md", validTC("TC-FUN-001-A", "REQ-FUN-001", false, ""))
+	writeFile(t, root, "zoem/defectos/BUG-001.md", "id: BUG-001\ncaso: TC-FUN-001-A\nresumen: falla\nestado: Abierto\n")
 	writeFile(t, root, "zoem/resultados.yaml", "TC-FUN-001-A:\n  estado: Aprobado / Pass\n  fuente: excel\n")
 	writeFile(t, root, "zoem/config.yaml", "pruebas:\n  comando: go test ./...\n  junit: zoem/.junit.xml\n")
 
@@ -29,7 +29,7 @@ func TestLoadReadsAllKinds(t *testing.T) {
 	if p.Config.Tests.Command == "" {
 		t.Fatal("config not loaded")
 	}
-	if p.Reqs[0].File != "zoem/requisitos/REQ-FUN-001.yaml" {
+	if p.Reqs[0].File != "zoem/requisitos/REQ-FUN-001.md" {
 		t.Fatal(p.Reqs[0].File)
 	}
 	if len(p.LoadErrors) != 0 {
@@ -39,7 +39,7 @@ func TestLoadReadsAllKinds(t *testing.T) {
 
 func TestLoadUnknownFieldIsLoadError(t *testing.T) {
 	root := t.TempDir()
-	writeFile(t, root, "zoem/requisitos/REQ-FUN-001.yaml", "id: REQ-FUN-001\ndeclaración: x\n")
+	writeFile(t, root, "zoem/requisitos/REQ-FUN-001.md", "id: REQ-FUN-001\ndeclaración: x\n")
 	p, err := Load(root)
 	if err != nil {
 		t.Fatal(err)
@@ -48,7 +48,7 @@ func TestLoadUnknownFieldIsLoadError(t *testing.T) {
 		t.Fatalf("%+v", p.LoadErrors)
 	}
 	msg := p.LoadErrors[0].Msg
-	if !strings.Contains(msg, "zoem/requisitos/REQ-FUN-001.yaml") || !strings.Contains(msg, "declaración") {
+	if !strings.Contains(msg, "zoem/requisitos/REQ-FUN-001.md") || !strings.Contains(msg, "declaración") {
 		t.Fatal(msg)
 	}
 	if len(p.Reqs) != 0 {
@@ -143,7 +143,7 @@ func TestFindRootIgnoresFileNamedZoem(t *testing.T) {
 func TestFindRootPrefersNearestGitOverDistantZoem(t *testing.T) {
 	src := t.TempDir()
 	app := filepath.Join(src, "myapp")
-	writeFile(t, src, "zoem/requisitos/REQ-FUN-001.yaml", "id: REQ-FUN-001\n") // p. ej. un clon del repo zoem al lado
+	writeFile(t, src, "zoem/requisitos/REQ-FUN-001.md", "id: REQ-FUN-001\n") // p. ej. un clon del repo zoem al lado
 	if err := os.MkdirAll(filepath.Join(app, ".git"), 0o755); err != nil {
 		t.Fatal(err)
 	}

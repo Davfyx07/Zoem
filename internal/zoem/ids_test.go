@@ -11,14 +11,14 @@ var fixedNow = time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
 
 func TestNewRequirementNumbering(t *testing.T) {
 	root := t.TempDir()
-	writeFile(t, root, "zoem/requisitos/REQ-FUN-001.yaml", validReq("REQ-FUN-001", "Borrador"))
-	writeFile(t, root, "zoem/requisitos/REQ-FUN-003.yaml", validReq("REQ-FUN-003", "Borrador"))
+	writeFile(t, root, "zoem/requisitos/REQ-FUN-001.md", validReq("REQ-FUN-001", "Borrador"))
+	writeFile(t, root, "zoem/requisitos/REQ-FUN-003.md", validReq("REQ-FUN-003", "Borrador"))
 	rel, err := NewRequirement(root, "FUN", "Login", fixedNow)
-	if err != nil || rel != "zoem/requisitos/REQ-FUN-004.yaml" {
+	if err != nil || rel != "zoem/requisitos/REQ-FUN-004.md" {
 		t.Fatalf("rel=%s err=%v", rel, err)
 	}
 	rel, err = NewRequirement(root, "NFR", "TLS", fixedNow)
-	if err != nil || rel != "zoem/requisitos/REQ-NFR-001.yaml" {
+	if err != nil || rel != "zoem/requisitos/REQ-NFR-001.md" {
 		t.Fatalf("rel=%s err=%v", rel, err)
 	}
 }
@@ -40,8 +40,8 @@ func TestNewRequirementSkeletonLoads(t *testing.T) {
 
 func TestNewTestCaseLetters(t *testing.T) {
 	root := t.TempDir()
-	writeFile(t, root, "zoem/requisitos/REQ-FUN-001.yaml", validReq("REQ-FUN-001", "Aprobado"))
-	for _, want := range []string{"zoem/pruebas/TC-FUN-001-A.yaml", "zoem/pruebas/TC-FUN-001-B.yaml"} {
+	writeFile(t, root, "zoem/requisitos/REQ-FUN-001.md", validReq("REQ-FUN-001", "Aprobado"))
+	for _, want := range []string{"zoem/pruebas/TC-FUN-001-A.md", "zoem/pruebas/TC-FUN-001-B.md"} {
 		rel, err := NewTestCase(root, "REQ-FUN-001", "Caso")
 		if err != nil || rel != want {
 			t.Fatalf("rel=%s want=%s err=%v", rel, want, err)
@@ -66,10 +66,10 @@ func TestNewTestCaseMissingReq(t *testing.T) {
 
 func TestNewDefectNumbering(t *testing.T) {
 	root := t.TempDir()
-	writeFile(t, root, "zoem/requisitos/REQ-FUN-001.yaml", validReq("REQ-FUN-001", "Aprobado"))
-	writeFile(t, root, "zoem/pruebas/TC-FUN-001-A.yaml", validTC("TC-FUN-001-A", "REQ-FUN-001", false, ""))
+	writeFile(t, root, "zoem/requisitos/REQ-FUN-001.md", validReq("REQ-FUN-001", "Aprobado"))
+	writeFile(t, root, "zoem/pruebas/TC-FUN-001-A.md", validTC("TC-FUN-001-A", "REQ-FUN-001", false, ""))
 	rel, err := NewDefect(root, "TC-FUN-001-A", "falla")
-	if err != nil || rel != "zoem/defectos/BUG-001.yaml" {
+	if err != nil || rel != "zoem/defectos/BUG-001.md" {
 		t.Fatalf("rel=%s err=%v", rel, err)
 	}
 	p, _ := Load(root)
@@ -98,7 +98,7 @@ func TestNewRequirementConcurrent(t *testing.T) {
 		}()
 	}
 	wg.Wait()
-	if len(seen) != 20 || !seen["zoem/requisitos/REQ-FUN-020.yaml"] {
+	if len(seen) != 20 || !seen["zoem/requisitos/REQ-FUN-020.md"] {
 		t.Fatalf("got %d distinct: %v", len(seen), seen)
 	}
 }

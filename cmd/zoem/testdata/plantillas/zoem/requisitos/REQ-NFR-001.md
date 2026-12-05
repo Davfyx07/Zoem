@@ -1,3 +1,4 @@
+---
 id: REQ-NFR-001
 tipo: No Funcional
 titulo: Cifrado de Comunicaciones en Tránsito mediante TLS 1.3
@@ -14,8 +15,8 @@ esfuerzo: 12
 origen: [NN-02, POL-SEG-04]
 depende_de: [REQ-FUN-001]
 verificacion: Análisis
-criterios: |
-  DADO un cliente que intenta conectar usando TLS 1.2 o TLS 1.3,
-  CUANDO se ejecuta el handshake contra el API Gateway,
-  ENTONCES el sistema acepta únicamente TLS 1.3.
 calidad: [Seguridad (Confidencialidad e Integridad)]
+---
+
+## Notas
+Ejemplo tomado de la plantilla ISO.

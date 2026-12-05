@@ -1,3 +1,4 @@
+---
 id: REQ-FUN-001
 tipo: Funcional
 titulo: Autenticación Multifactor y Emisión de Token de Sesión
@@ -16,9 +17,9 @@ estabilidad: Alta
 esfuerzo: 16
 origen: [NN-01, BR-SEC-02]
 verificacion: Prueba
-criterios: |
-  DADO que un usuario activo ingresa usuario, contraseña y código TOTP válidos,
-  CUANDO envía la solicitud de inicio de sesión,
-  ENTONCES el sistema responde con HTTP 200 y entrega el token JWT en < 1,5 s.
 calidad: [Seguridad (Autenticidad), Eficiencia de Desempeño (Comportamiento temporal)]
 observaciones: Cumplir con RFC 7519 (JWT).
+---
+
+## Notas
+Ejemplo tomado de la plantilla ISO.

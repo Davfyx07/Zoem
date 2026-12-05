@@ -100,7 +100,7 @@ func ownedByScope(p *Project, scope []string) func(string) bool {
 		}
 	}
 	return func(path string) bool {
-		id := strings.TrimSuffix(filepath.Base(path), ".yaml")
+		id := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 		switch {
 		case strings.HasPrefix(path, ReqDir+"/"):
 			return inScope(id, scope)
@@ -209,7 +209,7 @@ func checkLock(p *Project) []Finding {
 // lockOwner devuelve el ID del artefacto al que pertenece una ruta del lock.
 func lockOwner(p *Project, path string) string {
 	if strings.HasPrefix(path, Dir+"/") {
-		return strings.TrimSuffix(filepath.Base(path), ".yaml")
+		return strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 	}
 	for _, tc := range p.Tests {
 		if tc.TestFile == path {

@@ -1,6 +1,7 @@
 package zoem
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -61,7 +62,7 @@ func Load(root string) (*Project, error) {
 	}
 	if err := loadDir(root, ReqDir, func(f string) bool {
 		var r Requirement
-		if !decodeInto(root, f, &r, p) {
+		if !decodeMarkdown(root, f, &r, &r.Body, p) {
 			return false
 		}
 		r.File = f
@@ -72,7 +73,7 @@ func Load(root string) (*Project, error) {
 	}
 	if err := loadDir(root, TestDir, func(f string) bool {
 		var tc TestCase
-		if !decodeInto(root, f, &tc, p) {
+		if !decodeMarkdown(root, f, &tc, &tc.Body, p) {
 			return false
 		}
 		tc.File = f
@@ -83,7 +84,7 @@ func Load(root string) (*Project, error) {
 	}
 	if err := loadDir(root, DefectDir, func(f string) bool {
 		var d Defect
-		if !decodeInto(root, f, &d, p) {
+		if !decodeMarkdown(root, f, &d, &d.Body, p) {
 			return false
 		}
 		d.File = f
@@ -95,7 +96,7 @@ func Load(root string) (*Project, error) {
 	return p, nil
 }
 
-// loadDir llama a load con la ruta relativa de cada *.yaml de dir, en orden.
+// loadDir llama a load con la ruta relativa de cada *.md de dir, en orden.
 func loadDir(root, dir string, load func(rel string) bool) error {
 	entries, err := os.ReadDir(filepath.Join(root, dir))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -106,7 +107,7 @@ func loadDir(root, dir string, load func(rel string) bool) error {
 	}
 	names := make([]string, 0, len(entries))
 	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".yaml") {
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".md") {
 			names = append(names, e.Name())
 		}
 	}
@@ -142,7 +143,30 @@ func decodeInto(root, rel string, v any, p *Project) bool {
 		}
 	}
 	if err != nil {
-		id := strings.TrimSuffix(filepath.Base(rel), ".yaml")
+		id := strings.TrimSuffix(filepath.Base(rel), filepath.Ext(rel))
+		p.LoadErrors = append(p.LoadErrors, Finding{Error, id, fmt.Sprintf("%s: no se puede leer: %v", rel, err)})
+		return false
+	}
+	return true
+}
+
+// decodeMarkdown lee un .md: decodifica estrictamente su bloque de
+// propiedades en v y guarda el cuerpo libre en body.
+func decodeMarkdown(root, rel string, v any, body *string, p *Project) bool {
+	data, err := os.ReadFile(filepath.Join(root, rel))
+	var front []byte
+	if err == nil {
+		front, *body, err = splitFrontMatter(data)
+	}
+	if err == nil {
+		dec := yaml.NewDecoder(bytes.NewReader(front))
+		dec.KnownFields(true)
+		if err = dec.Decode(v); errors.Is(err, io.EOF) {
+			err = nil
+		}
+	}
+	if err != nil {
+		id := strings.TrimSuffix(filepath.Base(rel), filepath.Ext(rel))
 		p.LoadErrors = append(p.LoadErrors, Finding{Error, id, fmt.Sprintf("%s: no se puede leer: %v", rel, err)})
 		return false
 	}

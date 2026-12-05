@@ -32,7 +32,7 @@ func TestAcceptanceTemplateExamples(t *testing.T) {
 		t.Fatalf("code=%d", code)
 	}
 
-	if err := os.Remove("zoem/pruebas/TC-FUN-002-A.yaml"); err != nil {
+	if err := os.Remove("zoem/pruebas/TC-FUN-002-A.md"); err != nil {
 		t.Fatal(err)
 	}
 	const noDefect = "error: TC-NFR-001-A: TC-NFR-001-A en Fail sin defecto"
@@ -44,7 +44,7 @@ func TestAcceptanceTemplateExamples(t *testing.T) {
 	if code, out, errs := runCmd("nuevo", "bug", "--caso", "TC-NFR-001-A", "--resumen", "TLS 1.2 aceptado"); code != 0 {
 		t.Fatalf("code=%d out=%q err=%q", code, out, errs)
 	}
-	bug := "zoem/defectos/BUG-001.yaml"
+	bug := "zoem/defectos/BUG-001.md"
 	data, err := os.ReadFile(bug)
 	if err != nil {
 		t.Fatal(err)

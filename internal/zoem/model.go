@@ -16,6 +16,7 @@ const (
 // Requirement es un requisito con las 20 columnas de la matriz ISO 29148.
 type Requirement struct {
 	File           string   `yaml:"-"`
+	Body           string   `yaml:"-"`
 	ID             string   `yaml:"id"`
 	Type           string   `yaml:"tipo"`
 	Title          string   `yaml:"titulo"`
@@ -35,7 +36,6 @@ type Requirement struct {
 	Origin         []string `yaml:"origen"`
 	DependsOn      []string `yaml:"depende_de"`
 	Verification   string   `yaml:"verificacion"`
-	Criteria       string   `yaml:"criterios"`
 	Quality        []string `yaml:"calidad"`
 	Notes          string   `yaml:"observaciones"`
 }
@@ -44,6 +44,7 @@ type Requirement struct {
 // Los datos de ejecución viven aparte, en Result.
 type TestCase struct {
 	File          string   `yaml:"-"`
+	Body          string   `yaml:"-"`
 	ID            string   `yaml:"id"`
 	Requirement   string   `yaml:"requisito"`
 	Module        string   `yaml:"modulo"`
@@ -63,6 +64,7 @@ type TestCase struct {
 // Defect es un registro del log de defectos.
 type Defect struct {
 	File     string `yaml:"-"`
+	Body     string `yaml:"-"`
 	ID       string `yaml:"id"`
 	Case     string `yaml:"caso"`
 	Summary  string `yaml:"resumen"`

@@ -9,12 +9,12 @@ import (
 
 func resultsProject(t *testing.T) *Project {
 	return project(t, map[string]string{
-		reqPath:                          validReq("REQ-FUN-001", "Aprobado"),
-		tcPath:                           validTC("TC-FUN-001-A", "REQ-FUN-001", true, "tests/a_test.go"),
-		"zoem/pruebas/TC-FUN-001-B.yaml": validTC("TC-FUN-001-B", "REQ-FUN-001", true, "tests/b_test.go"),
-		"zoem/pruebas/TC-FUN-001-C.yaml": validTC("TC-FUN-001-C", "REQ-FUN-001", false, ""),
-		"zoem/pruebas/TC-FUN-001-D.yaml": validTC("TC-FUN-001-D", "REQ-FUN-001", true, "tests/d_test.go"),
-		ResultsFile:                      "TC-FUN-001-C:\n  estado: Aprobado / Pass\n  fuente: excel\n",
+		reqPath:                        validReq("REQ-FUN-001", "Aprobado"),
+		tcPath:                         validTC("TC-FUN-001-A", "REQ-FUN-001", true, "tests/a_test.go"),
+		"zoem/pruebas/TC-FUN-001-B.md": validTC("TC-FUN-001-B", "REQ-FUN-001", true, "tests/b_test.go"),
+		"zoem/pruebas/TC-FUN-001-C.md": validTC("TC-FUN-001-C", "REQ-FUN-001", false, ""),
+		"zoem/pruebas/TC-FUN-001-D.md": validTC("TC-FUN-001-D", "REQ-FUN-001", true, "tests/d_test.go"),
+		ResultsFile:                    "TC-FUN-001-C:\n  estado: Aprobado / Pass\n  fuente: excel\n",
 	})
 }
 

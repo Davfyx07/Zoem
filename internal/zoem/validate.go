@@ -123,7 +123,7 @@ func (v *validator) catalog(id, key, catalog, value string) {
 }
 
 func (v *validator) fileName(id, file string) {
-	if strings.TrimSuffix(filepath.Base(file), ".yaml") != id {
+	if strings.TrimSuffix(filepath.Base(file), filepath.Ext(file)) != id {
 		v.add(Error, id, "el ID no coincide con el nombre del archivo %s", file)
 	}
 }
@@ -162,13 +162,6 @@ func (v *validator) requirement(r *Requirement) {
 		v.required(r.ID, f, "prioridad", "verificacion")
 		if !strings.Contains(statement, "debera") {
 			v.add(Error, r.ID, "la declaración no contiene 'deberá'")
-		}
-		criteria := normalize(r.Criteria)
-		for _, re := range reGherkin {
-			if !re.MatchString(criteria) {
-				v.add(Error, r.ID, "criterios sin Dado/Cuando/Entonces")
-				break
-			}
 		}
 	}
 

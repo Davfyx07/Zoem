@@ -20,7 +20,7 @@ func TestPhaseRules(t *testing.T) {
 		{"construir sin congelar", PhaseBuild, map[string]string{reqPath: req, tcPath: manual}, false, "TC-FUN-001-A", "TC-FUN-001-A no está congelado"},
 		{"revisar sin pass", PhaseReview, map[string]string{reqPath: req, tcPath: auto, "tests/a_test.go": "x"}, true, "TC-FUN-001-A", "TC-FUN-001-A no está en Pass"},
 		{"revisar fail sin defecto", PhaseReview, map[string]string{reqPath: req, tcPath: auto, "tests/a_test.go": "x", ResultsFile: "TC-FUN-001-A:\n  estado: Fallido / Fail\n  fuente: junit:x\n"}, true, "TC-FUN-001-A", "TC-FUN-001-A en Fail sin defecto"},
-		{"revisar defecto crítico abierto", PhaseReview, map[string]string{reqPath: req, tcPath: manual, "zoem/defectos/BUG-001.yaml": "id: BUG-001\ncaso: TC-FUN-001-A\nresumen: x\nestado: Abierto\nseveridad: Crítica\n"}, true, "BUG-001", "defecto abierto BUG-001 (Crítica)"},
+		{"revisar defecto crítico abierto", PhaseReview, map[string]string{reqPath: req, tcPath: manual, "zoem/defectos/BUG-001.md": "id: BUG-001\ncaso: TC-FUN-001-A\nresumen: x\nestado: Abierto\nseveridad: Crítica\n"}, true, "BUG-001", "defecto abierto BUG-001 (Crítica)"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -42,9 +42,9 @@ func TestPhaseRules(t *testing.T) {
 
 func scopedProject(t *testing.T) *Project {
 	p := project(t, map[string]string{
-		reqPath:                            validReq("REQ-FUN-001", "Aprobado"),
-		tcPath:                             validTC("TC-FUN-001-A", "REQ-FUN-001", false, ""),
-		"zoem/requisitos/REQ-FUN-002.yaml": validReq("REQ-FUN-002", "Borrador"),
+		reqPath:                          validReq("REQ-FUN-001", "Aprobado"),
+		tcPath:                           validTC("TC-FUN-001-A", "REQ-FUN-001", false, ""),
+		"zoem/requisitos/REQ-FUN-002.md": validReq("REQ-FUN-002", "Borrador"),
 	})
 	mustFreeze(t, p, []string{"REQ-FUN-001"})
 	return reload(t, p)

@@ -53,7 +53,7 @@ func TestFreezeWritesSortedLock(t *testing.T) {
 		t.Fatal(err)
 	}
 	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
-	want := []string{"tests/a_test.go", "zoem/pruebas/TC-FUN-001-A.yaml", "zoem/requisitos/REQ-FUN-001.yaml"}
+	want := []string{"tests/a_test.go", "zoem/pruebas/TC-FUN-001-A.md", "zoem/requisitos/REQ-FUN-001.md"}
 	if len(lines) != 3 {
 		t.Fatalf("%q", lines)
 	}
@@ -64,7 +64,7 @@ func TestFreezeWritesSortedLock(t *testing.T) {
 			t.Fatalf("line %d = %q", i, l)
 		}
 	}
-	if !strings.Contains(strings.Join(changes, "\n"), "nuevo: zoem/requisitos/REQ-FUN-001.yaml") {
+	if !strings.Contains(strings.Join(changes, "\n"), "nuevo: zoem/requisitos/REQ-FUN-001.md") {
 		t.Fatal(changes)
 	}
 	if fs := Validate(reload(t, p), Options{}); HasErrors(fs) {
@@ -121,10 +121,10 @@ func TestRefreezeReportsChanged(t *testing.T) {
 
 func TestFreezeScopeKeepsOthers(t *testing.T) {
 	p := project(t, map[string]string{
-		reqPath:                            validReq("REQ-FUN-001", "Aprobado"),
-		tcPath:                             validTC("TC-FUN-001-A", "REQ-FUN-001", false, ""),
-		"zoem/requisitos/REQ-FUN-002.yaml": validReq("REQ-FUN-002", "Aprobado"),
-		"zoem/pruebas/TC-FUN-002-A.yaml":   validTC("TC-FUN-002-A", "REQ-FUN-002", false, ""),
+		reqPath:                          validReq("REQ-FUN-001", "Aprobado"),
+		tcPath:                           validTC("TC-FUN-001-A", "REQ-FUN-001", false, ""),
+		"zoem/requisitos/REQ-FUN-002.md": validReq("REQ-FUN-002", "Aprobado"),
+		"zoem/pruebas/TC-FUN-002-A.md":   validTC("TC-FUN-002-A", "REQ-FUN-002", false, ""),
 	})
 	mustFreeze(t, p, []string{"REQ-FUN-001"})
 	mustFreeze(t, reload(t, p), []string{"REQ-FUN-002"})

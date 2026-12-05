@@ -10,10 +10,10 @@ func TestWritersRefuseUnreadableFiles(t *testing.T) {
 	broken := "TC-FUN-001-A:\n  estado: Aprobado / Pass\n fuente: excel\n" // indentación rota
 	for _, cmd := range []string{"resultados", "congelar"} {
 		mkProject(t, map[string]string{
-			"zoem/requisitos/REQ-FUN-001.yaml": okReq,
-			"zoem/pruebas/TC-FUN-001-A.yaml":   tcYAML("TC-FUN-001-A", "REQ-FUN-001"),
-			"zoem/resultados.yaml":             broken,
-			"zoem/config.yaml":                 "pruebas:\n  comando: \"echo '<testsuite/>' > zoem/.junit.xml\"\n  junit: zoem/.junit.xml\n",
+			"zoem/requisitos/REQ-FUN-001.md": okReq,
+			"zoem/pruebas/TC-FUN-001-A.md":   tcYAML("TC-FUN-001-A", "REQ-FUN-001"),
+			"zoem/resultados.yaml":           broken,
+			"zoem/config.yaml":               "pruebas:\n  comando: \"echo '<testsuite/>' > zoem/.junit.xml\"\n  junit: zoem/.junit.xml\n",
 		})
 		code, out, _ := runCmd(cmd)
 		if code != 1 || !strings.Contains(out, "no se puede leer") {
@@ -30,7 +30,7 @@ func TestWritersRefuseUnreadableFiles(t *testing.T) {
 }
 
 func TestUnexpectedArgsAreUsageErrors(t *testing.T) {
-	mkProject(t, map[string]string{"zoem/requisitos/REQ-FUN-001.yaml": okReq})
+	mkProject(t, map[string]string{"zoem/requisitos/REQ-FUN-001.md": okReq})
 	for _, args := range [][]string{
 		{"congelar", "REQ-FUN-001", "--req", "REQ-FUN-001"},
 		{"validar", "extra"},

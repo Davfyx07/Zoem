@@ -10,8 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"gopkg.in/yaml.v3"
 )
 
 const maxAttempts = 1000
@@ -28,13 +26,13 @@ func NewRequirement(root, prefix, title string, now time.Time) (string, error) {
 	if long == "" {
 		return "", fmt.Errorf("prefijo desconocido: %s", prefix)
 	}
-	n, err := maxNumber(root, ReqDir, regexp.MustCompile(`^REQ-`+prefix+`-(\d{3,})\.yaml$`))
+	n, err := maxNumber(root, ReqDir, regexp.MustCompile(`^REQ-`+prefix+`-(\d{3,})\.md$`))
 	if err != nil {
 		return "", err
 	}
 	return createNext(root, func(i int) (string, any) {
 		id := fmt.Sprintf("REQ-%s-%03d", prefix, n+1+i)
-		return ReqDir + "/" + id + ".yaml", Requirement{
+		return ReqDir + "/" + id + ".md", Requirement{
 			ID: id, Type: long, Title: title, Version: "0.1",
 			Date: now.Format("2006-01-02"), Status: "Borrador",
 		}
@@ -60,7 +58,7 @@ func NewTestCase(root, reqID, title string) (string, error) {
 	}
 	return createNext(root, func(i int) (string, any) {
 		id := base + "-" + suffix(count+i)
-		return TestDir + "/" + id + ".yaml", TestCase{ID: id, Requirement: reqID, Title: title}
+		return TestDir + "/" + id + ".md", TestCase{ID: id, Requirement: reqID, Title: title}
 	})
 }
 
@@ -70,13 +68,13 @@ func NewDefect(root, tcID, summary string) (string, error) {
 	if err := mustExist(root, TestDir, tcID); err != nil {
 		return "", err
 	}
-	n, err := maxNumber(root, DefectDir, regexp.MustCompile(`^BUG-(\d{3,})\.yaml$`))
+	n, err := maxNumber(root, DefectDir, regexp.MustCompile(`^BUG-(\d{3,})\.md$`))
 	if err != nil {
 		return "", err
 	}
 	return createNext(root, func(i int) (string, any) {
 		id := fmt.Sprintf("BUG-%03d", n+1+i)
-		return DefectDir + "/" + id + ".yaml", Defect{ID: id, Case: tcID, Summary: summary, Status: "Abierto"}
+		return DefectDir + "/" + id + ".md", Defect{ID: id, Case: tcID, Summary: summary, Status: "Abierto"}
 	})
 }
 
@@ -106,7 +104,7 @@ func createNext(root string, candidate func(i int) (rel string, v any)) (string,
 		if err != nil {
 			return "", err
 		}
-		data, err := yaml.Marshal(v)
+		data, err := markdown(v, "\n## Notas\n")
 		if err == nil {
 			_, err = f.Write(data)
 		}
@@ -149,7 +147,7 @@ func readDirNames(root, dir string) ([]string, error) {
 }
 
 func mustExist(root, dir, id string) error {
-	if _, err := os.Stat(filepath.Join(root, dir, id+".yaml")); errors.Is(err, fs.ErrNotExist) {
+	if _, err := os.Stat(filepath.Join(root, dir, id+".md")); errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("no existe: %s", id)
 	} else if err != nil {
 		return err
