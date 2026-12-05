@@ -21,7 +21,7 @@ comandos:
 type command func(args []string, stdout, stderr io.Writer) int
 
 var commands = map[string]command{
-	"nuevo":      notImplemented,
+	"nuevo":      cmdNuevo,
 	"validar":    notImplemented,
 	"estado":     notImplemented,
 	"congelar":   notImplemented,
