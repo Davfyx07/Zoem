@@ -13,6 +13,7 @@ type Case struct {
 }
 
 type junitNode struct {
+	Groups []junitNode `xml:"testsuites"`
 	Suites []junitNode `xml:"testsuite"`
 	Cases  []junitCase `xml:"testcase"`
 }
@@ -54,6 +55,9 @@ func ParseJUnit(r io.Reader) ([]Case, error) {
 		}
 		for _, s := range n.Suites {
 			walk(s)
+		}
+		for _, g := range n.Groups {
+			walk(g)
 		}
 	}
 	walk(root)

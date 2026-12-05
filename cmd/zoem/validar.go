@@ -16,7 +16,7 @@ func cmdValidar(args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	fase := fs.String("fase", "", "pruebas, construir o revisar")
 	reqs := fs.String("req", "", "lista de requisitos separados por comas")
-	if err := fs.Parse(args); err != nil {
+	if err := fs.Parse(args); err != nil || !noArgs(fs, stderr) {
 		return 2
 	}
 	switch *fase {
@@ -82,4 +82,23 @@ func printFindings(w io.Writer, findings []zoem.Finding) {
 		fmt.Fprintf(w, "%s: %s: %s\n", label, f.ID, f.Msg)
 	}
 	fmt.Fprintf(w, "resultado: %d errores, %d avisos\n", errs, warns)
+}
+
+// requireReadable imprime los errores de carga y devuelve false si los hay:
+// ningún comando que escribe debe hacerlo sobre archivos que no pudo leer.
+func requireReadable(p *zoem.Project, stdout io.Writer) bool {
+	if len(p.LoadErrors) == 0 {
+		return true
+	}
+	printFindings(stdout, p.LoadErrors)
+	return false
+}
+
+// noArgs rechaza palabras sueltas tras las opciones (que harían ignorar flags).
+func noArgs(fs *flag.FlagSet, stderr io.Writer) bool {
+	if fs.NArg() == 0 {
+		return true
+	}
+	fmt.Fprintf(stderr, "zoem: argumento inesperado: %q\n", fs.Arg(0))
+	return false
 }

@@ -14,7 +14,7 @@ func cmdEstado(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("estado", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	reqs := fs.String("req", "", "lista de requisitos separados por comas")
-	if err := fs.Parse(args); err != nil {
+	if err := fs.Parse(args); err != nil || !noArgs(fs, stderr) {
 		return 2
 	}
 	p, scope, code := loadScoped(*reqs, stderr)

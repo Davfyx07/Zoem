@@ -44,3 +44,11 @@ func TestParseJUnitSingleSuiteRoot(t *testing.T) {
 		t.Fatalf("err=%v %+v", err, cs)
 	}
 }
+
+func TestParseJUnitTestsuitesInsideTestsuites(t *testing.T) {
+	xml := `<testsuites><testsuites><testsuite><testcase name="TestTC_FUN_001_A"><failure message="x"/></testcase></testsuite></testsuites></testsuites>`
+	cs, err := ParseJUnit(strings.NewReader(xml))
+	if err != nil || len(cs) != 1 || cs[0].Status != "fail" {
+		t.Fatalf("err=%v %+v", err, cs)
+	}
+}

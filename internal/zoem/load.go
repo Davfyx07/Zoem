@@ -13,22 +13,31 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// FindRoot sube desde start hasta el primer directorio que contenga zoem/;
-// si no hay ninguno, hasta el primero con .git; si tampoco, devuelve start.
+// FindRoot sube desde start y se detiene en el primer directorio que sea
+// un proyecto Zoem (tiene un zoem/ con contenido de Zoem) o un repo git
+// (.git, que en los worktrees es un archivo). Si no hay ninguno, devuelve
+// start. Un paquete Go o un binario llamado zoem no cuentan.
 func FindRoot(start string) string {
-	for _, marker := range []string{Dir, ".git"} {
-		for d := start; ; d = filepath.Dir(d) {
-			// zoem/ tiene que ser un directorio (un binario llamado zoem no cuenta);
-			// .git puede ser un archivo en los worktrees.
-			if fi, err := os.Stat(filepath.Join(d, marker)); err == nil && (marker == ".git" || fi.IsDir()) {
-				return d
-			}
-			if filepath.Dir(d) == d {
-				break
-			}
+	for d := start; ; d = filepath.Dir(d) {
+		if isZoemDir(filepath.Join(d, Dir)) {
+			return d
+		}
+		if _, err := os.Stat(filepath.Join(d, ".git")); err == nil {
+			return d
+		}
+		if filepath.Dir(d) == d {
+			return start
 		}
 	}
-	return start
+}
+
+func isZoemDir(dir string) bool {
+	for _, name := range []string{"requisitos", "pruebas", "defectos", "config.yaml", "zoem.lock", "resultados.yaml"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // Load lee todos los artefactos de root/zoem. Los archivos ilegibles se

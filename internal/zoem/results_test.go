@@ -94,3 +94,20 @@ func TestRunTestsMissingConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestRecordPassPlusSkipIsBlocked(t *testing.T) {
+	p := resultsProject(t)
+	RecordResults(p, []Case{{Name: "TestTC_FUN_001_B_1", Status: "pass"}, {Name: "TestTC_FUN_001_B_2", Status: "skip"}}, "junit:x", fixedNow)
+	if p.Results["TC-FUN-001-B"].Status != "Bloqueado" {
+		t.Fatalf("%+v", p.Results["TC-FUN-001-B"])
+	}
+}
+
+func TestRecordMissingResetsStalePass(t *testing.T) {
+	p := resultsProject(t)
+	p.Results["TC-FUN-001-D"] = Result{Status: "Aprobado / Pass", Source: "junit:viejo"}
+	RecordResults(p, nil, "junit:x", fixedNow)
+	if r := p.Results["TC-FUN-001-D"]; r.Status != "Pendiente" || r.Actual != "sin testcase en el JUnit" || r.Source != "junit:x" {
+		t.Fatalf("%+v", r)
+	}
+}

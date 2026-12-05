@@ -13,12 +13,15 @@ func cmdCongelar(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("congelar", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	reqs := fs.String("req", "", "lista de requisitos separados por comas")
-	if err := fs.Parse(args); err != nil {
+	if err := fs.Parse(args); err != nil || !noArgs(fs, stderr) {
 		return 2
 	}
 	p, scope, code := loadScoped(*reqs, stderr)
 	if p == nil {
 		return code
+	}
+	if !requireReadable(p, stdout) {
+		return 1
 	}
 	changes, problems, err := zoem.Freeze(p, scope)
 	if err != nil {

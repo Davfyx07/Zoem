@@ -96,7 +96,7 @@ func TestConfigUnknownCatalogIsLoadError(t *testing.T) {
 func TestFindRootWalksUpToZoemDir(t *testing.T) {
 	root := t.TempDir()
 	deep := filepath.Join(root, "a", "b")
-	if err := os.MkdirAll(filepath.Join(root, "zoem"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, "zoem", "requisitos"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(deep, 0o755); err != nil {
@@ -137,5 +137,28 @@ func TestFindRootIgnoresFileNamedZoem(t *testing.T) {
 	writeFile(t, root, "zoem", "binario") // un archivo, no el directorio zoem/
 	if got := FindRoot(proj); got != proj {
 		t.Fatalf("got %s want %s", got, proj)
+	}
+}
+
+func TestFindRootPrefersNearestGitOverDistantZoem(t *testing.T) {
+	src := t.TempDir()
+	app := filepath.Join(src, "myapp")
+	writeFile(t, src, "zoem/requisitos/REQ-FUN-001.yaml", "id: REQ-FUN-001\n") // p. ej. un clon del repo zoem al lado
+	if err := os.MkdirAll(filepath.Join(app, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got := FindRoot(app); got != app {
+		t.Fatalf("got %s want %s", got, app)
+	}
+}
+
+func TestFindRootIgnoresGoPackageNamedZoem(t *testing.T) {
+	repo := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(repo, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, repo, "internal/zoem/model.go", "package zoem\n")
+	if got := FindRoot(filepath.Join(repo, "internal")); got != repo {
+		t.Fatalf("got %s want %s", got, repo)
 	}
 }

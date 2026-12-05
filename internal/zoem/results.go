@@ -81,11 +81,14 @@ func RecordResults(p *Project, cases []Case, source string, now time.Time) Summa
 		if !tc.Automated {
 			continue
 		}
+		res := Result{Owner: "zoem resultados", Date: now.Format(time.RFC3339), Source: source}
 		if len(cs) == 0 {
+			// Un Pass anterior no vale si el test no corrió en esta ejecución.
+			res.Status, res.Actual = "Pendiente", "sin testcase en el JUnit"
+			p.Results[id] = res
 			sum.Missing = append(sum.Missing, id)
 			continue
 		}
-		res := Result{Owner: "zoem resultados", Date: now.Format(time.RFC3339), Source: source}
 		fail, skipped := "", 0
 		for _, c := range cs {
 			if c.Status == "fail" && fail == "" {
@@ -102,7 +105,7 @@ func RecordResults(p *Project, cases []Case, source string, now time.Time) Summa
 		case fail != "":
 			res.Status, res.Actual = "Fallido / Fail", fail
 			sum.Fail++
-		case skipped == len(cs):
+		case skipped > 0: // el caso pasa solo si pasan todos sus testcases (spec §6.2)
 			res.Status, res.Actual = "Bloqueado", "omitido"
 			sum.Blocked++
 		default:

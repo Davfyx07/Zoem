@@ -26,7 +26,7 @@ func cmdNuevo(args []string, stdout, stderr io.Writer) int {
 	req := fs.String("req", "", "ID del requisito")
 	caso := fs.String("caso", "", "ID del caso de prueba")
 	resumen := fs.String("resumen", "", "resumen del defecto")
-	if err := fs.Parse(args[1:]); err != nil {
+	if err := fs.Parse(args[1:]); err != nil || !noArgs(fs, stderr) {
 		return 2
 	}
 	required := map[string][]string{"req": {"tipo", "titulo"}, "tc": {"req", "titulo"}, "bug": {"caso", "resumen"}}

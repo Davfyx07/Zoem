@@ -16,12 +16,15 @@ import (
 func cmdResultados(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("resultados", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	if err := fs.Parse(args); err != nil {
+	if err := fs.Parse(args); err != nil || !noArgs(fs, stderr) {
 		return 2
 	}
 	p, _, code := loadScoped("", stderr)
 	if p == nil {
 		return code
+	}
+	if !requireReadable(p, stdout) {
+		return 1
 	}
 	path, err := zoem.RunTests(p.Root, p.Config.Tests, stderr)
 	if err != nil {
