@@ -23,14 +23,9 @@ type command func(args []string, stdout, stderr io.Writer) int
 var commands = map[string]command{
 	"nuevo":      cmdNuevo,
 	"validar":    cmdValidar,
-	"estado":     notImplemented,
+	"estado":     cmdEstado,
 	"congelar":   cmdCongelar,
 	"resultados": cmdResultados,
-}
-
-func notImplemented(_ []string, _, stderr io.Writer) int {
-	fmt.Fprintln(stderr, "zoem: comando aún no implementado")
-	return 2
 }
 
 func main() {
