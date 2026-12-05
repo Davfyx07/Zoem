@@ -19,6 +19,7 @@ func DefaultCatalogs() map[string][]string {
 		"estado_ejecucion": {"Pendiente", "En Ejecución", "Aprobado / Pass", "Fallido / Fail", "Bloqueado"},
 		"severidad":        {"Crítica", "Alta", "Media", "Baja"},
 		"prioridad_bug":    {"Alta", "Media", "Baja"},
+		"estado_hu":        {"Borrador", "En revisión", "Aprobada", "Implementada", "Verificada"},
 		"estado_bug":       {"Abierto", "En Corrección", "Listo para Retest", "Cerrado"},
 	}
 }

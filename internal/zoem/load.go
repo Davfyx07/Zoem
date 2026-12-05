@@ -71,6 +71,17 @@ func Load(root string) (*Project, error) {
 	}); err != nil {
 		return nil, err
 	}
+	if err := loadDir(root, StoryDir, func(f string) bool {
+		var s Story
+		if !decodeMarkdown(root, f, &s, &s.Body, p) {
+			return false
+		}
+		s.File = f
+		p.Stories = append(p.Stories, s)
+		return true
+	}); err != nil {
+		return nil, err
+	}
 	if err := loadDir(root, TestDir, func(f string) bool {
 		var tc TestCase
 		if !decodeMarkdown(root, f, &tc, &tc.Body, p) {

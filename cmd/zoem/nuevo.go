@@ -10,7 +10,7 @@ import (
 	"github.com/Davfyx07/zoem/internal/zoem"
 )
 
-const nuevoUsage = "uso: zoem nuevo req --tipo FUN|NFR|INT --titulo T | tc --req R --titulo T | bug --caso TC --resumen S"
+const nuevoUsage = "uso: zoem nuevo req --tipo FUN|NFR|INT --titulo T | hu --titulo T | tc --req R --titulo T | bug --caso TC --resumen S"
 
 // cmdNuevo implementa `zoem nuevo req|tc|bug`.
 func cmdNuevo(args []string, stdout, stderr io.Writer) int {
@@ -29,7 +29,7 @@ func cmdNuevo(args []string, stdout, stderr io.Writer) int {
 	if err := fs.Parse(args[1:]); err != nil || !noArgs(fs, stderr) {
 		return 2
 	}
-	required := map[string][]string{"req": {"tipo", "titulo"}, "tc": {"req", "titulo"}, "bug": {"caso", "resumen"}}
+	required := map[string][]string{"req": {"tipo", "titulo"}, "hu": {"titulo"}, "tc": {"req", "titulo"}, "bug": {"caso", "resumen"}}
 	names, ok := required[kind]
 	if !ok {
 		fmt.Fprintln(stderr, nuevoUsage)
@@ -56,6 +56,8 @@ func cmdNuevo(args []string, stdout, stderr io.Writer) int {
 			return 2
 		}
 		rel, err = zoem.NewRequirement(root, *tipo, *titulo, time.Now())
+	case "hu":
+		rel, err = zoem.NewStory(root, *titulo)
 	case "tc":
 		rel, err = zoem.NewTestCase(root, *req, *titulo)
 	case "bug":

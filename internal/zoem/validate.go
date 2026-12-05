@@ -21,6 +21,7 @@ var (
 	reReqID     = regexp.MustCompile(`^REQ-(FUN|NFR|INT)-\d{3}$`)
 	reTCID      = regexp.MustCompile(`^TC-(FUN|NFR|INT)-\d{3}-[A-Z]{1,2}$`)
 	reBugID     = regexp.MustCompile(`^BUG-\d{3}$`)
+	reStoryID   = regexp.MustCompile(`^HU-\d{3}$`)
 	reVersion   = regexp.MustCompile(`^(\d+)\.\d+$`)
 	reGherkin   = []*regexp.Regexp{regexp.MustCompile(`\bdado\b`), regexp.MustCompile(`\bcuando\b`), regexp.MustCompile(`\bentonces\b`)}
 	vagueTerms  = []string{"rápido", "rápida", "amigable", "robusto", "robusta", "eficiente", "fácil", "intuitivo", "intuitiva", "y/o", "etc.", "entre otros"}
@@ -34,13 +35,20 @@ func normalize(s string) string { return stripAccent.Replace(strings.ToLower(s))
 // opt.Phase no está vacío, las reglas de esa fase. Devuelve primero los
 // errores de carga y después los hallazgos ordenados por ID.
 func Validate(p *Project, opt Options) []Finding {
-	v := &validator{p: p, reqs: map[string]*Requirement{}, tcs: map[string]*TestCase{}, tcsByReq: map[string][]*TestCase{}}
+	v := &validator{p: p, reqs: map[string]*Requirement{}, stories: map[string]*Story{}, tcs: map[string]*TestCase{}, tcsByReq: map[string][]*TestCase{}}
 	for i := range p.Reqs {
 		r := &p.Reqs[i]
 		if v.reqs[r.ID] != nil {
 			v.add(Error, r.ID, "ID duplicado")
 		}
 		v.reqs[r.ID] = r
+	}
+	for i := range p.Stories {
+		s := &p.Stories[i]
+		if v.stories[s.ID] != nil {
+			v.add(Error, s.ID, "ID duplicado")
+		}
+		v.stories[s.ID] = s
 	}
 	for i := range p.Tests {
 		tc := &p.Tests[i]
@@ -55,6 +63,9 @@ func Validate(p *Project, opt Options) []Finding {
 	}
 	for i := range p.Tests {
 		v.testCase(&p.Tests[i])
+	}
+	for i := range p.Stories {
+		v.story(&p.Stories[i])
 	}
 	for i := range p.Defects {
 		v.defect(&p.Defects[i])
@@ -94,6 +105,7 @@ type validator struct {
 	p        *Project
 	reqs     map[string]*Requirement
 	tcs      map[string]*TestCase
+	stories  map[string]*Story
 	tcsByReq map[string][]*TestCase
 	out      []Finding
 }
@@ -168,11 +180,7 @@ func (v *validator) requirement(r *Requirement) {
 	if strings.Count(statement, "debera") > 1 {
 		v.add(Warning, r.ID, "posible requisito no singular (más de un 'deberá')")
 	}
-	for _, term := range vagueTerms {
-		if strings.Contains(strings.ToLower(r.Statement), term) {
-			v.add(Warning, r.ID, "término vago: %s", term)
-		}
-	}
+	v.vague(r.ID, r.Statement)
 	tcs := v.tcsByReq[r.ID]
 	automated := false
 	for _, tc := range tcs {
@@ -204,6 +212,19 @@ func (v *validator) testCase(tc *TestCase) {
 	v.fileName(tc.ID, tc.File)
 	if tc.Requirement != "" && v.reqs[tc.Requirement] == nil {
 		v.add(Error, tc.ID, "apunta a un requisito inexistente: %s", tc.Requirement)
+	}
+	if tc.Scenario != "" && tc.Story == "" {
+		v.add(Error, tc.ID, "escenario sin historia")
+	}
+	if s := v.stories[tc.Story]; tc.Story != "" && s == nil {
+		v.add(Error, tc.ID, "apunta a una historia inexistente: %s", tc.Story)
+	} else if s != nil {
+		if !contains(s.Requirements, tc.Requirement) {
+			v.add(Error, tc.ID, "%s no cubre %s", s.ID, tc.Requirement)
+		}
+		if tc.Scenario != "" && !containsNormalized(scenarioNames(s.Scenarios), tc.Scenario) {
+			v.add(Error, tc.ID, "escenario inexistente en %s: %s", s.ID, tc.Scenario)
+		}
 	}
 	v.catalog(tc.ID, "nivel", "nivel", tc.Level)
 	v.catalog(tc.ID, "tipo", "tipo_tc", tc.Type)
@@ -317,6 +338,118 @@ func (v *validator) phase(opt Options) []Finding {
 func (v *validator) hasDefect(tcID string) bool {
 	for _, d := range v.p.Defects {
 		if d.Case == tcID {
+			return true
+		}
+	}
+	return false
+}
+
+var reScenario = regexp.MustCompile(`(?im)^\s*escenario:\s*(.+?)\s*$`)
+
+// scenarioNames devuelve los nombres de las líneas "Escenario: <nombre>".
+func scenarioNames(s string) []string {
+	var names []string
+	for _, m := range reScenario.FindAllStringSubmatch(s, -1) {
+		names = append(names, m[1])
+	}
+	return names
+}
+
+// scenarioBodies parte el texto Gherkin en bloques, uno por escenario.
+func scenarioBodies(s string) map[string]string {
+	out := map[string]string{}
+	locs := reScenario.FindAllStringSubmatchIndex(s, -1)
+	for i, l := range locs {
+		end := len(s)
+		if i+1 < len(locs) {
+			end = locs[i+1][0]
+		}
+		out[s[l[2]:l[3]]] = s[l[1]:end]
+	}
+	return out
+}
+
+func (v *validator) story(s *Story) {
+	f := map[string]string{"id": s.ID, "titulo": s.Title, "estado": s.Status, "como": s.As, "quiero": s.Want, "para": s.SoThat}
+	v.required(s.ID, f, "id", "titulo", "estado")
+	if !reStoryID.MatchString(s.ID) {
+		v.add(Error, s.ID, "ID con formato inválido (esperado HU-NNN)")
+	}
+	v.fileName(s.ID, s.File)
+	v.catalog(s.ID, "estado", "estado_hu", s.Status)
+	v.catalog(s.ID, "prioridad", "prioridad_req", s.Priority)
+	for _, r := range s.Requirements {
+		if v.reqs[r] == nil {
+			v.add(Error, s.ID, "apunta a un requisito inexistente: %s", r)
+		}
+	}
+	for _, d := range s.DependsOn {
+		if v.stories[d] == nil {
+			v.add(Error, s.ID, "apunta a una historia inexistente: %s", d)
+		}
+	}
+	if len(s.DependsOn) > 0 {
+		v.add(Warning, s.ID, "INVEST-Independiente: depende de %s", strings.Join(s.DependsOn, ", "))
+	}
+	max := v.p.Config.Stories.MaxEstimate
+	if max == 0 {
+		max = 8
+	}
+	if s.Estimate > max {
+		v.add(Warning, s.ID, "INVEST-Small: estimación %g > %g; dividir la historia", s.Estimate, max)
+	}
+	v.vague(s.ID, s.Want+"\n"+s.SoThat+"\n"+s.Scenarios)
+	if s.Status == "Borrador" {
+		return
+	}
+	for _, k := range []string{"como", "quiero", "para"} {
+		if strings.TrimSpace(f[k]) == "" {
+			v.add(Error, s.ID, "Connextra: falta %s", k)
+		}
+	}
+	if len(s.Requirements) == 0 {
+		v.add(Error, s.ID, "la historia no referencia requisitos")
+	}
+	if s.Estimate <= 0 {
+		v.add(Error, s.ID, "INVEST-Estimable: falta estimación")
+	}
+	bodies := scenarioBodies(s.Scenarios)
+	if len(bodies) == 0 {
+		v.add(Error, s.ID, "INVEST-Testeable: sin escenarios (use 'Escenario: <nombre>')")
+	}
+	for _, name := range scenarioNames(s.Scenarios) {
+		text := normalize(bodies[name])
+		for _, re := range reGherkin {
+			if !re.MatchString(text) {
+				v.add(Error, s.ID, "escenario '%s' sin Dado/Cuando/Entonces", name)
+				break
+			}
+		}
+	}
+}
+
+// vague avisa de los términos ambiguos de text, sin distinguir tildes.
+func (v *validator) vague(id, text string) {
+	t := normalize(text)
+	for _, term := range vagueTerms {
+		if strings.Contains(t, normalize(term)) {
+			v.add(Warning, id, "término vago: %s", term)
+		}
+	}
+}
+
+func contains(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+func containsNormalized(list []string, s string) bool {
+	for _, x := range list {
+		if normalize(x) == normalize(s) {
 			return true
 		}
 	}

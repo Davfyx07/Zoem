@@ -8,6 +8,7 @@ const (
 	ReqDir      = "zoem/requisitos"
 	TestDir     = "zoem/pruebas"
 	DefectDir   = "zoem/defectos"
+	StoryDir    = "zoem/historias"
 	ResultsFile = "zoem/resultados.yaml"
 	LockFile    = "zoem/zoem.lock"
 	ConfigFile  = "zoem/config.yaml"
@@ -47,6 +48,8 @@ type TestCase struct {
 	Body          string   `yaml:"-"`
 	ID            string   `yaml:"id"`
 	Requirement   string   `yaml:"requisito"`
+	Story         string   `yaml:"historia"`
+	Scenario      string   `yaml:"escenario"`
 	Module        string   `yaml:"modulo"`
 	Title         string   `yaml:"titulo"`
 	Objective     string   `yaml:"objetivo"`
@@ -59,6 +62,24 @@ type TestCase struct {
 	Expected      string   `yaml:"esperado"`
 	Automated     bool     `yaml:"automatizada"`
 	TestFile      string   `yaml:"archivo"`
+}
+
+// Story es una historia de usuario: Connextra (como/quiero/para) y
+// escenarios Gherkin, que son los criterios de aceptación.
+type Story struct {
+	File         string   `yaml:"-"`
+	Body         string   `yaml:"-"`
+	ID           string   `yaml:"id"`
+	Title        string   `yaml:"titulo"`
+	As           string   `yaml:"como"`
+	Want         string   `yaml:"quiero"`
+	SoThat       string   `yaml:"para"`
+	Requirements []string `yaml:"requisitos"`
+	Estimate     float64  `yaml:"estimacion"`
+	Priority     string   `yaml:"prioridad"`
+	Status       string   `yaml:"estado"`
+	DependsOn    []string `yaml:"depende_de"`
+	Scenarios    string   `yaml:"escenarios"`
 }
 
 // Defect es un registro del log de defectos.
@@ -88,6 +109,7 @@ type Result struct {
 // Config es el contenido de zoem/config.yaml.
 type Config struct {
 	Tests    TestsConfig         `yaml:"pruebas"`
+	Stories  StoriesConfig       `yaml:"historias"`
 	Catalogs map[string][]string `yaml:"catalogos"`
 }
 
@@ -95,6 +117,11 @@ type Config struct {
 type TestsConfig struct {
 	Command string `yaml:"comando"`
 	JUnit   string `yaml:"junit"`
+}
+
+// StoriesConfig ajusta las reglas INVEST; MaxEstimate 0 = 8 (por defecto).
+type StoriesConfig struct {
+	MaxEstimate float64 `yaml:"max_estimacion"`
 }
 
 // Severity distingue errores (bloquean) de avisos.
@@ -117,6 +144,7 @@ type Finding struct {
 type Project struct {
 	Root       string
 	Reqs       []Requirement
+	Stories    []Story
 	Tests      []TestCase
 	Defects    []Defect
 	Results    map[string]Result

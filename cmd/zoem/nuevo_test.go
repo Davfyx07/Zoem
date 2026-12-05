@@ -27,3 +27,10 @@ func TestNuevoTcNeedsReq(t *testing.T) {
 		t.Fatalf("code=%d err=%q", code, errs)
 	}
 }
+
+func TestNuevoHu(t *testing.T) {
+	mkProject(t, nil)
+	if code, out, errs := runCmd("nuevo", "hu", "--titulo", "Login"); code != 0 || !strings.Contains(out, "creado: zoem/historias/HU-001.md") {
+		t.Fatalf("code=%d out=%q err=%q", code, out, errs)
+	}
+}

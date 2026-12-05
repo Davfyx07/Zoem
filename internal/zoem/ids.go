@@ -78,6 +78,18 @@ func NewDefect(root, tcID, summary string) (string, error) {
 	})
 }
 
+// NewStory crea el esqueleto de la siguiente HU-NNN en estado Borrador.
+func NewStory(root, title string) (string, error) {
+	n, err := maxNumber(root, StoryDir, regexp.MustCompile(`^HU-(\d{3,})\.md$`))
+	if err != nil {
+		return "", err
+	}
+	return createNext(root, func(i int) (string, any) {
+		id := fmt.Sprintf("HU-%03d", n+1+i)
+		return StoryDir + "/" + id + ".md", Story{ID: id, Title: title, Status: "Borrador"}
+	})
+}
+
 // suffix convierte 0,1,…,25,26,… en A,B,…,Z,AA,… (como las columnas de una hoja).
 func suffix(n int) string {
 	s := ""
