@@ -137,7 +137,7 @@ git commit -m "feat: esqueleto de la CLI zoem"
 
 - [ ] **Step 1: Escribir los helpers de test** en `helpers_test.go`:
   - `writeFile(t, root, rel, body string)`, que crea los directorios intermedios.
-  - `validReq(id, status string) string`: un YAML completo y válido; `tipo` sale del prefijo del ID; `declaracion` contiene "deberá"; `criterios` tiene DADO/CUANDO/ENTONCES; `prioridad: Must Have`; `verificacion: Prueba`.
+  - `validReq(id, status string) string`: un YAML completo y válido; `tipo` sale del prefijo del ID; `declaracion` contiene "deberá"; `criterios` tiene DADO/CUANDO/ENTONCES; `prioridad: Must Have`; `verificacion: Prueba`; `version` = `"0.1"` si el estado es Borrador y `"1.0"` en cualquier otro.
   - `validTC(id, req string, automated bool, file string) string`: YAML completo con `nivel: Sistema`, `tipo: Funcional`, `prioridad: Alta`, `esperado: ok`.
 - [ ] **Step 2: Escribir los tests que fallan**
 
@@ -181,7 +181,7 @@ Reglas de asignación de IDs:
 - El archivo se crea con `os.OpenFile(…, O_CREATE|O_EXCL)`. Si ya existe, se prueba con el siguiente número o letra, hasta 1000 intentos.
 
 Contenido inicial de cada archivo (todas las claves presentes, sin `omitempty`):
-- **REQ:** `estado: Borrador`, `version: "1.0"`, `fecha` = `now` en formato `2006-01-02` y `tipo` = el nombre largo del prefijo.
+- **REQ:** `estado: Borrador`, `version: "0.1"` (preliminar), `fecha` = `now` en formato `2006-01-02` y `tipo` = el nombre largo del prefijo.
 - **TC:** `requisito` y `titulo` rellenos, `automatizada: false`.
 - **BUG:** `caso` y `resumen` rellenos, `estado: Abierto`.
 
@@ -189,7 +189,7 @@ Contenido inicial de cada archivo (todas las claves presentes, sin `omitempty`):
 
 ```go
 func TestNewRequirementNumbering(t *testing.T) // existen REQ-FUN-001 y REQ-FUN-003 → crea REQ-FUN-004; con prefijo NFR en proyecto vacío → REQ-NFR-001
-func TestNewRequirementSkeletonLoads(t *testing.T) // Load tras crear → Status "Borrador", Version "1.0", Date "2026-12-04" (now fijo), Type "Funcional", 0 LoadErrors
+func TestNewRequirementSkeletonLoads(t *testing.T) // Load tras crear → Status "Borrador", Version "0.1", Date "2026-12-04" (now fijo), Type "Funcional", 0 LoadErrors
 func TestNewTestCaseLetters(t *testing.T) // REQ-FUN-001 sin TCs → TC-FUN-001-A, luego TC-FUN-001-B
 func TestSuffix(t *testing.T) // 0:"A" 25:"Z" 26:"AA" 27:"AB" 701:"ZZ"
 func TestNewTestCaseMissingReq(t *testing.T) // REQ-FUN-009 inexistente → err contiene "no existe: REQ-FUN-009"
@@ -230,6 +230,7 @@ Reglas de integridad. Todas son `Error`; los textos son mensajes de la CLI:
    - `id`, `tipo`, `titulo` y `estado` no vacíos.
    - El ID cumple `^REQ-(FUN|NFR|INT)-\d{3}$`, el prefijo corresponde a `tipo` vía `TypePrefix` y coincide con el nombre del archivo.
    - Sin IDs duplicados.
+   - **Versión:** `version` cumple `^\d+\.\d+$`. Borrador exige una versión mayor `0` ("borrador con versión oficial: use 0.x"). Aprobado, Implementado y Verificado exigen una versión mayor ≥ `1` ("aprobado sin versión oficial: debe ser 1.0 o superior"). En revisión admite cualquiera.
 2. **REQ con `estado` distinto de Borrador**, además:
    - `prioridad` y `verificacion` no vacíos.
    - `declaracion` contiene "deberá", comparando en minúsculas y sin tildes (se acepta "Deberá" y "debera"); si no, "la declaración no contiene 'deberá'".

@@ -67,6 +67,7 @@ Todo lo de Zoem vive bajo `zoem/` en la raíz del proyecto donde se usa:
 ```
 zoem/
   constitucion.md              # estándares del proyecto (ver §8)
+  vision.md                    # resultado del levantamiento: problema, actores, flujos, flujo de datos, necesidades NN-xx
   config.yaml                  # comando de tests (obligatorio para `resultados`) + catálogos ajustados (opcional)
   requisitos/REQ-FUN-001.yaml  # un archivo por requisito
   pruebas/TC-FUN-001-A.yaml    # un archivo por caso de prueba (solo la especificación)
@@ -94,7 +95,7 @@ Las claves de los YAML son las columnas de las plantillas del autor (`~/Descarga
 id: REQ-FUN-001
 tipo: Funcional                 # Funcional | No Funcional | Interfaz  → prefijo FUN | NFR | INT
 titulo: Autenticación multifactor
-version: "1.0"
+version: "0.1"                  # 0.x = preliminar; "1.0" = visto bueno del usuario; cambios aprobados después → 1.1, 1.2…
 fecha: 2026-12-04               # versión + fecha = columna "Versión y Fecha"
 estado: Borrador                # Borrador | En revisión | Aprobado | Implementado | Verificado
 fuente: Oficial de Seguridad
@@ -278,7 +279,7 @@ zoem/                               # repo de este proyecto = el plugin
 
 | Skill | Qué hace | Puerta de salida |
 |---|---|---|
-| `requisitos` | Entrevista con una pregunta a la vez. Propone requisitos atómicos (ISO 29148 / EARS) con `zoem nuevo req`. Un `revisor` limpio busca ambigüedades y requisitos no singulares. El usuario aprueba | `zoem validar` + aprobación → `estado: Aprobado` |
+| `requisitos` | **Levantamiento con el usuario:** el agente pregunta, una cosa a la vez, hasta entender la idea completa. Qué problema resuelve y para quién. Actores. Qué hace. **Cómo funciona**: flujos paso a paso y casos de uso, incluidos los errores. **Cómo se mueven los datos**: qué entra, de dónde, dónde se guarda, a dónde sale y qué datos son sensibles. Reglas de negocio. No funcionales (rendimiento, seguridad, disponibilidad). Interfaces externas. Restricciones. Qué queda fuera. Va devolviendo lo entendido por bloques para que el usuario corrija. Todo queda en `zoem/vision.md` (problema, actores, flujos, flujo de datos y necesidades `NN-xx`). Después propone los requisitos atómicos (ISO 29148 / EARS) con `zoem nuevo req` como **versión preliminar 0.x**. Un `revisor` limpio busca ambigüedades y requisitos no singulares. **El visto bueno del usuario los pasa a `Aprobado` con versión `1.0`** | `zoem validar` + visto bueno → `estado: Aprobado`, `version: "1.0"` |
 | `diseno` | **Debate de arquitectura y tecnologías con el usuario**, siempre después de requisitos aprobados. (1) Para cada decisión grande (estilo de arquitectura, lenguaje, framework, base de datos, despliegue) presenta 2 o 3 alternativas concretas con sus pros y contras frente a los requisitos y no-funcionales, pasadas por la escalera de ponytail (¿ya existe? ¿lo da la librería estándar o la plataforma?). Recomienda una y **el usuario decide**; el agente discute pero no impone. (2) Cada decisión queda como un ADR con las alternativas descartadas. (3) Con la arquitectura decidida: diseño técnico detallado y contrato de cada interfaz (pregunta el formato solo si no se deduce del stack). Convención de nombres y linter en la constitución. Revisor de lentes "zoom out/YAGNI" y "crítico" | el usuario aprueba los ADR y el diseño |
 | `ui` | Solo si hay interfaz. Pregunta qué skill o sistema de diseño usar entre los instalados (p. ej. `apple-design`, `impeccable`, `frontend-design`, `minimalist-ui`), o si hay una marca. Produce `ui/DESIGN.md` con tokens y **abre en el navegador** una página de propuesta (§8.1) | el usuario elige y aprueba en la página + contraste WCAG en verde |
 | `pruebas` | El agente `autor-de-tests` crea los casos (`zoem nuevo tc`) a partir de los Dado/Cuando/Entonces y escribe tests ejecutables que **fallan** (rojo). Un revisor comprueba la cobertura | `zoem validar --fase pruebas` → `zoem congelar` |
