@@ -62,7 +62,7 @@ Zoem responde a cada fallo con una pieza concreta:
 
 ### 1. Compilar la CLI
 ```sh
-git clone <url-del-repo> zoem && cd zoem
+git clone https://github.com/Davfyx07/Zoem.git zoem && cd zoem
 nix develop          # opcional: entorno con Go
 make dist            # binarios en dist/ para linux y macOS (amd64, arm64)
 bin/zoem --help      # comprobar
