@@ -154,3 +154,26 @@ func TestAgentsHaveFrontmatter(t *testing.T) {
 		}
 	}
 }
+
+func TestSkillsFrontmatterAndSize(t *testing.T) {
+	want := []string{"construir", "desplegar", "dev", "diseno", "historias", "plan", "pruebas", "requisitos", "revisar", "ui"}
+	dirs, _ := filepath.Glob(filepath.Join(root, "skills", "*", "SKILL.md"))
+	var got []string
+	for _, f := range dirs {
+		name := filepath.Base(filepath.Dir(f))
+		got = append(got, name)
+		fm := frontmatter(t, f)
+		if fm["name"] != name {
+			t.Errorf("%s: name=%v", f, fm["name"])
+		}
+		if d, _ := fm["description"].(string); len(d) < 20 {
+			t.Errorf("%s: description demasiado corta", f)
+		}
+		if n := fm["_lines"].(int); n >= 120 {
+			t.Errorf("%s: %d líneas (máximo 119)", f, n)
+		}
+	}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("skills = %v want %v", got, want)
+	}
+}
