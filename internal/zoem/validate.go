@@ -1,0 +1,263 @@
+package zoem
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+// Options limita la validación: Phase añade las reglas de entrada de esa
+// fase y Scope (IDs de REQ; vacío = todos) acota las reglas de fase.
+type Options struct {
+	Phase string
+	Scope []string
+}
+
+var (
+	reReqID     = regexp.MustCompile(`^REQ-(FUN|NFR|INT)-\d{3}$`)
+	reTCID      = regexp.MustCompile(`^TC-(FUN|NFR|INT)-\d{3}-[A-Z]{1,2}$`)
+	reBugID     = regexp.MustCompile(`^BUG-\d{3}$`)
+	reVersion   = regexp.MustCompile(`^(\d+)\.\d+$`)
+	reGherkin   = []*regexp.Regexp{regexp.MustCompile(`\bdado\b`), regexp.MustCompile(`\bcuando\b`), regexp.MustCompile(`\bentonces\b`)}
+	vagueTerms  = []string{"rápido", "rápida", "amigable", "robusto", "robusta", "eficiente", "fácil", "intuitivo", "intuitiva", "y/o", "etc.", "entre otros"}
+	stripAccent = strings.NewReplacer("á", "a", "é", "e", "í", "i", "ó", "o", "ú", "u")
+)
+
+// normalize pasa a minúsculas y quita tildes, para comparar "Deberá" con "debera".
+func normalize(s string) string { return stripAccent.Replace(strings.ToLower(s)) }
+
+// Validate aplica las reglas de integridad (siempre), los avisos y, si
+// opt.Phase no está vacío, las reglas de esa fase. Devuelve primero los
+// errores de carga y después los hallazgos ordenados por ID.
+func Validate(p *Project, opt Options) []Finding {
+	v := &validator{p: p, reqs: map[string]*Requirement{}, tcs: map[string]*TestCase{}, tcsByReq: map[string][]*TestCase{}}
+	for i := range p.Reqs {
+		r := &p.Reqs[i]
+		if v.reqs[r.ID] != nil {
+			v.add(Error, r.ID, "ID duplicado")
+		}
+		v.reqs[r.ID] = r
+	}
+	for i := range p.Tests {
+		tc := &p.Tests[i]
+		if v.tcs[tc.ID] != nil {
+			v.add(Error, tc.ID, "ID duplicado")
+		}
+		v.tcs[tc.ID] = tc
+		v.tcsByReq[tc.Requirement] = append(v.tcsByReq[tc.Requirement], tc)
+	}
+	for i := range p.Reqs {
+		v.requirement(&p.Reqs[i])
+	}
+	for i := range p.Tests {
+		v.testCase(&p.Tests[i])
+	}
+	for i := range p.Defects {
+		v.defect(&p.Defects[i])
+	}
+	v.results()
+	v.out = append(v.out, checkLock(p)...)
+	v.out = append(v.out, v.phase(opt)...)
+
+	sort.SliceStable(v.out, func(i, j int) bool { return v.out[i].ID < v.out[j].ID })
+	return append(append([]Finding{}, p.LoadErrors...), v.out...)
+}
+
+// HasErrors indica si algún hallazgo es un Error.
+func HasErrors(fs []Finding) bool {
+	for _, f := range fs {
+		if f.Severity == Error {
+			return true
+		}
+	}
+	return false
+}
+
+// inScope indica si reqID entra en scope (vacío = todo el proyecto).
+func inScope(reqID string, scope []string) bool {
+	if len(scope) == 0 {
+		return true
+	}
+	for _, s := range scope {
+		if s == reqID {
+			return true
+		}
+	}
+	return false
+}
+
+type validator struct {
+	p        *Project
+	reqs     map[string]*Requirement
+	tcs      map[string]*TestCase
+	tcsByReq map[string][]*TestCase
+	out      []Finding
+}
+
+func (v *validator) add(sev Severity, id, format string, args ...any) {
+	v.out = append(v.out, Finding{sev, id, fmt.Sprintf(format, args...)})
+}
+
+func (v *validator) required(id string, fields map[string]string, order ...string) {
+	for _, k := range order {
+		if strings.TrimSpace(fields[k]) == "" {
+			v.add(Error, id, "falta %s", k)
+		}
+	}
+}
+
+func (v *validator) catalog(id, key, catalog, value string) {
+	if value == "" {
+		return
+	}
+	for _, allowed := range v.p.Catalogs[catalog] {
+		if value == allowed {
+			return
+		}
+	}
+	v.add(Error, id, "valor fuera de catálogo en %s: %s (permitidos: %s)", key, value, strings.Join(v.p.Catalogs[catalog], ", "))
+}
+
+func (v *validator) fileName(id, file string) {
+	if strings.TrimSuffix(filepath.Base(file), ".yaml") != id {
+		v.add(Error, id, "el ID no coincide con el nombre del archivo %s", file)
+	}
+}
+
+func (v *validator) requirement(r *Requirement) {
+	f := map[string]string{"id": r.ID, "tipo": r.Type, "titulo": r.Title, "estado": r.Status,
+		"prioridad": r.Priority, "verificacion": r.Verification}
+	v.required(r.ID, f, "id", "tipo", "titulo", "estado")
+	if !reReqID.MatchString(r.ID) {
+		v.add(Error, r.ID, "ID con formato inválido (esperado REQ-FUN|NFR|INT-NNN)")
+	} else if prefix, ok := TypePrefix[r.Type]; ok && prefix != strings.Split(r.ID, "-")[1] {
+		v.add(Error, r.ID, "el prefijo del ID no corresponde al tipo %s", r.Type)
+	}
+	v.fileName(r.ID, r.File)
+	v.catalog(r.ID, "tipo", "tipo_req", r.Type)
+	v.catalog(r.ID, "estado", "estado_req", r.Status)
+	v.catalog(r.ID, "prioridad", "prioridad_req", r.Priority)
+	v.catalog(r.ID, "riesgo", "riesgo", r.Risk)
+	v.catalog(r.ID, "estabilidad", "estabilidad", r.Stability)
+	v.catalog(r.ID, "verificacion", "verificacion", r.Verification)
+
+	if m := reVersion.FindStringSubmatch(r.Version); m == nil {
+		v.add(Error, r.ID, "versión con formato inválido: %q (esperado N.N)", r.Version)
+	} else {
+		major, _ := strconv.Atoi(m[1])
+		switch {
+		case r.Status == "Borrador" && major != 0:
+			v.add(Error, r.ID, "borrador con versión oficial: use 0.x")
+		case (r.Status == "Aprobado" || r.Status == "Implementado" || r.Status == "Verificado") && major < 1:
+			v.add(Error, r.ID, "aprobado sin versión oficial: debe ser 1.0 o superior")
+		}
+	}
+
+	statement := normalize(r.Statement)
+	if r.Status != "Borrador" {
+		v.required(r.ID, f, "prioridad", "verificacion")
+		if !strings.Contains(statement, "debera") {
+			v.add(Error, r.ID, "la declaración no contiene 'deberá'")
+		}
+		criteria := normalize(r.Criteria)
+		for _, re := range reGherkin {
+			if !re.MatchString(criteria) {
+				v.add(Error, r.ID, "criterios sin Dado/Cuando/Entonces")
+				break
+			}
+		}
+	}
+
+	if strings.Count(statement, "debera") > 1 {
+		v.add(Warning, r.ID, "posible requisito no singular (más de un 'deberá')")
+	}
+	for _, term := range vagueTerms {
+		if strings.Contains(strings.ToLower(r.Statement), term) {
+			v.add(Warning, r.ID, "término vago: %s", term)
+		}
+	}
+	tcs := v.tcsByReq[r.ID]
+	automated := false
+	for _, tc := range tcs {
+		automated = automated || tc.Automated
+	}
+	if r.Verification != "" && r.Verification != "Prueba" && automated {
+		v.add(Warning, r.ID, "verificación '%s' pero tiene casos automatizados", r.Verification)
+	}
+	if r.Verification == "Prueba" && r.Status != "Borrador" && len(tcs) == 0 {
+		v.add(Warning, r.ID, "verificación 'Prueba' sin casos")
+	}
+	if r.Status == "Verificado" {
+		for _, tc := range tcs {
+			if v.p.Results[tc.ID].Status != "Aprobado / Pass" {
+				v.add(Error, r.ID, "declarado Verificado pero %s no está en Pass", tc.ID)
+			}
+		}
+	}
+}
+
+func (v *validator) testCase(tc *TestCase) {
+	f := map[string]string{"id": tc.ID, "requisito": tc.Requirement, "titulo": tc.Title}
+	v.required(tc.ID, f, "id", "requisito", "titulo")
+	if !reTCID.MatchString(tc.ID) {
+		v.add(Error, tc.ID, "ID con formato inválido (esperado TC-FUN-NNN-A)")
+	} else if want := "TC-" + strings.TrimPrefix(tc.Requirement, "REQ-") + "-"; !strings.HasPrefix(tc.ID, want) {
+		v.add(Error, tc.ID, "el ID no corresponde al requisito %s", tc.Requirement)
+	}
+	v.fileName(tc.ID, tc.File)
+	if tc.Requirement != "" && v.reqs[tc.Requirement] == nil {
+		v.add(Error, tc.ID, "apunta a un requisito inexistente: %s", tc.Requirement)
+	}
+	v.catalog(tc.ID, "nivel", "nivel", tc.Level)
+	v.catalog(tc.ID, "tipo", "tipo_tc", tc.Type)
+	v.catalog(tc.ID, "prioridad", "prioridad_tc", tc.Priority)
+	if tc.Automated {
+		if tc.TestFile == "" {
+			v.add(Error, tc.ID, "automatizada sin archivo")
+		} else if _, err := os.Stat(filepath.Join(v.p.Root, tc.TestFile)); err != nil {
+			v.add(Error, tc.ID, "el archivo no existe: %s", tc.TestFile)
+		}
+		if _, ok := v.p.Results[tc.ID]; !ok {
+			v.add(Warning, tc.ID, "sin resultado")
+		}
+	}
+}
+
+func (v *validator) defect(d *Defect) {
+	f := map[string]string{"id": d.ID, "caso": d.Case, "resumen": d.Summary, "estado": d.Status}
+	v.required(d.ID, f, "id", "caso", "resumen", "estado")
+	if !reBugID.MatchString(d.ID) {
+		v.add(Error, d.ID, "ID con formato inválido (esperado BUG-NNN)")
+	}
+	v.fileName(d.ID, d.File)
+	if d.Case != "" && v.tcs[d.Case] == nil {
+		v.add(Error, d.ID, "apunta a un caso inexistente: %s", d.Case)
+	}
+	v.catalog(d.ID, "severidad", "severidad", d.Severity)
+	v.catalog(d.ID, "prioridad", "prioridad_bug", d.Priority)
+	v.catalog(d.ID, "estado", "estado_bug", d.Status)
+}
+
+func (v *validator) results() {
+	for id, res := range v.p.Results {
+		tc := v.tcs[id]
+		if tc == nil {
+			v.add(Warning, id, "resultado de un caso inexistente")
+			continue
+		}
+		v.catalog(id, "estado", "estado_ejecucion", res.Status)
+		if tc.Automated && res.Status == "Aprobado / Pass" && !strings.HasPrefix(res.Source, "junit:") {
+			v.add(Error, id, "Pass sin fuente junit (los resultados automatizados solo los escribe `zoem resultados`)")
+		}
+	}
+}
+
+// phase aplica las reglas de entrada de opt.Phase; las implementa la Task 6.
+func (v *validator) phase(opt Options) []Finding { return nil }
+
+// checkLock compara zoem.lock con los archivos actuales; lo implementa la Task 5.
+func checkLock(p *Project) []Finding { return nil }
