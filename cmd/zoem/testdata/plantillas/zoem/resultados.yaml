@@ -1,0 +1,7 @@
+TC-FUN-001-A:
+  estado: Aprobado / Pass
+  fuente: junit:x
+TC-NFR-001-A:
+  estado: Fallido / Fail
+  obtenido: El API Gateway completó el handshake usando TLS 1.2.
+  fuente: junit:x
