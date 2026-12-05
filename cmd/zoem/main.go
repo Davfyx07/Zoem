@@ -16,6 +16,7 @@ comandos:
   estado      muestra en qué fase está cada requisito y qué falta
   congelar    fija con hash las pruebas aprobadas
   resultados  ejecuta los tests y registra sus resultados
+  exportar    genera el Excel profesional o el informe .md
   ayuda       muestra esta ayuda (también -h, --help)
 `
 
@@ -27,6 +28,7 @@ var commands = map[string]command{
 	"estado":     cmdEstado,
 	"congelar":   cmdCongelar,
 	"resultados": cmdResultados,
+	"exportar":   cmdExportar,
 }
 
 func main() {
