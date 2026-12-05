@@ -256,5 +256,76 @@ func (v *validator) results() {
 	}
 }
 
-// phase aplica las reglas de entrada de opt.Phase; las implementa la Task 6.
-func (v *validator) phase(opt Options) []Finding { return nil }
+// Fases del ciclo con reglas de entrada propias (validar --fase).
+const (
+	PhaseTests  = "pruebas"
+	PhaseBuild  = "construir"
+	PhaseReview = "revisar"
+)
+
+// phase aplica las reglas de entrada de opt.Phase a los REQ de opt.Scope.
+func (v *validator) phase(opt Options) []Finding {
+	if opt.Phase == "" {
+		return nil
+	}
+	var out []Finding
+	add := func(id, format string, args ...any) {
+		out = append(out, Finding{Error, id, fmt.Sprintf(format, args...)})
+	}
+	lock := map[string]string{}
+	if opt.Phase == PhaseBuild {
+		lock, _ = readLock(v.p.Root) // un lock ilegible ya lo reporta checkLock
+	}
+	for i := range v.p.Reqs {
+		r := &v.p.Reqs[i]
+		if !inScope(r.ID, opt.Scope) {
+			continue
+		}
+		tcs := v.tcsByReq[r.ID]
+		switch opt.Phase {
+		case PhaseTests:
+			if r.Status == "Borrador" || r.Status == "En revisión" {
+				add(r.ID, "fase pruebas: %s no está aprobado", r.ID)
+			}
+		case PhaseBuild:
+			if len(tcs) == 0 {
+				add(r.ID, "sin casos de prueba")
+			}
+			for _, tc := range tcs {
+				if tc.Level == "" || tc.Type == "" || tc.Priority == "" || tc.Expected == "" {
+					add(tc.ID, "caso incompleto: faltan nivel, tipo, prioridad o esperado")
+				}
+				_, yamlFrozen := lock[tc.File]
+				_, fileFrozen := lock[tc.TestFile]
+				if !yamlFrozen || (tc.Automated && !fileFrozen) {
+					add(tc.ID, "%s no está congelado", tc.ID)
+				}
+			}
+		case PhaseReview:
+			for _, tc := range tcs {
+				res := v.p.Results[tc.ID].Status
+				if tc.Automated && res != "Aprobado / Pass" {
+					add(tc.ID, "%s no está en Pass", tc.ID)
+				}
+				if res == "Fallido / Fail" && !v.hasDefect(tc.ID) {
+					add(tc.ID, "%s en Fail sin defecto", tc.ID)
+				}
+				for _, d := range v.p.Defects {
+					if d.Case == tc.ID && (d.Severity == "Crítica" || d.Severity == "Alta") && d.Status != "Cerrado" {
+						add(d.ID, "defecto abierto %s (%s)", d.ID, d.Severity)
+					}
+				}
+			}
+		}
+	}
+	return out
+}
+
+func (v *validator) hasDefect(tcID string) bool {
+	for _, d := range v.p.Defects {
+		if d.Case == tcID {
+			return true
+		}
+	}
+	return false
+}

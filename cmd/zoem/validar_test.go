@@ -37,3 +37,13 @@ func TestValidarExitCodes(t *testing.T) {
 		t.Fatalf("bad --req: code=%d err=%q", code, errs)
 	}
 }
+
+func TestValidarFaseFlags(t *testing.T) {
+	mkProject(t, map[string]string{"zoem/requisitos/REQ-FUN-001.yaml": okReq, "zoem/requisitos/REQ-FUN-002.yaml": strings.ReplaceAll(okReq, "REQ-FUN-001", "REQ-FUN-002")})
+	if code, _, errs := runCmd("validar", "--fase", "volar"); code != 2 || !strings.Contains(errs, "fase desconocida") {
+		t.Fatalf("code=%d err=%q", code, errs)
+	}
+	if code, out, errs := runCmd("validar", "--fase", "pruebas", "--req", "REQ-FUN-001,REQ-FUN-002"); code != 0 {
+		t.Fatalf("code=%d out=%q err=%q", code, out, errs)
+	}
+}

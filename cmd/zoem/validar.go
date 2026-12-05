@@ -19,6 +19,12 @@ func cmdValidar(args []string, stdout, stderr io.Writer) int {
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
+	switch *fase {
+	case "", zoem.PhaseTests, zoem.PhaseBuild, zoem.PhaseReview:
+	default:
+		fmt.Fprintf(stderr, "zoem: fase desconocida: %q (use pruebas, construir o revisar)\n", *fase)
+		return 2
+	}
 	p, scope, code := loadScoped(*reqs, stderr)
 	if p == nil {
 		return code
