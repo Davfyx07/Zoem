@@ -103,7 +103,7 @@ func TestValidateDetectsModifiedTest(t *testing.T) {
 func TestValidateDetectsModifiedReq(t *testing.T) {
 	p := frozenProject(t)
 	mustFreeze(t, p, nil)
-	appendTo(t, p, reqPath, "observaciones: cambio\n")
+	rewrite(t, p, reqPath, "titulo: Requisito REQ-FUN-001", "titulo: Otro título")
 	if fs := Validate(reload(t, p), Options{}); !has(fs, Error, "REQ-FUN-001", "requisito modificado tras congelar") {
 		t.Fatalf("%+v", fs)
 	}
@@ -134,5 +134,32 @@ func TestFreezeScopeKeepsOthers(t *testing.T) {
 	}
 	if _, ok := lock[reqPath]; !ok || len(lock) != 4 {
 		t.Fatalf("%v", lock)
+	}
+}
+
+func rewrite(t *testing.T, p *Project, rel, old, new string) {
+	t.Helper()
+	path := filepath.Join(p.Root, rel)
+	data, err := os.ReadFile(path)
+	if err != nil || !strings.Contains(string(data), old) {
+		t.Fatalf("%s: %q not found (err=%v)", rel, old, err)
+	}
+	if err := os.WriteFile(path, []byte(strings.Replace(string(data), old, new, 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// El congelado fija el contrato (propiedades), no el estado ni las notas:
+// las skills pasan los requisitos a Implementado/Verificado tras congelar.
+func TestLockIgnoresStatusAndNotes(t *testing.T) {
+	p := storyProject(t, "Aprobada", true)
+	mustFreeze(t, p, nil)
+	rewrite(t, p, reqPath, "estado: Aprobado", "estado: Implementado")
+	rewrite(t, p, storyPath, "estado: Aprobada", "estado: Implementada")
+	appendTo(t, p, tcPath, "\n## Notas\nejecutado a mano también\n")
+	for _, f := range Validate(reload(t, p), Options{}) {
+		if strings.Contains(f.Msg, "modificad") {
+			t.Fatalf("%+v", f)
+		}
 	}
 }

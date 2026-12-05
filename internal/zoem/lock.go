@@ -80,7 +80,7 @@ func Freeze(p *Project, scope []string) (changes []string, problems []Finding, e
 		}
 	}
 	for path := range fresh {
-		sum, err := hashFile(filepath.Join(p.Root, path))
+		sum, err := hashForLock(p.Root, path)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -211,7 +211,7 @@ func checkLock(p *Project) []Finding {
 	var out []Finding
 	for path, want := range lock {
 		id := lockOwner(p, path)
-		got, err := hashFile(filepath.Join(p.Root, path))
+		got, err := hashForLock(p.Root, path)
 		switch {
 		case err != nil:
 			out = append(out, Finding{Error, id, "archivo congelado no encontrado: " + path})
@@ -238,4 +238,32 @@ func lockOwner(p *Project, path string) string {
 		}
 	}
 	return path
+}
+
+// hashForLock calcula el hash que se congela. En los artefactos .md de
+// zoem/ se congela el contrato: las propiedades, sin la línea de estado
+// (que avanza a Implementado/Verificado) ni el cuerpo libre de notas. Los
+// archivos de test se congelan enteros. Si un .md no se puede partir, se
+// hashea entero para que cualquier cambio siga detectándose.
+func hashForLock(root, rel string) (string, error) {
+	path := filepath.Join(root, rel)
+	if !strings.HasPrefix(rel, Dir+"/") || filepath.Ext(rel) != ".md" {
+		return hashFile(path)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	front, _, err := splitFrontMatter(data)
+	if err != nil {
+		return hashFile(path)
+	}
+	var kept []string
+	for _, line := range strings.Split(string(front), "\n") {
+		if !strings.HasPrefix(line, "estado:") {
+			kept = append(kept, line)
+		}
+	}
+	sum := sha256.Sum256([]byte(strings.Join(kept, "\n")))
+	return hex.EncodeToString(sum[:]), nil
 }

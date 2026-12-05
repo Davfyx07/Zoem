@@ -73,7 +73,7 @@ func TestHooksProtectCLIFiles(t *testing.T) {
 				t.Fatalf("no hook for %s(**/zoem/%s)", tool, f)
 			}
 			out, err := exec.Command("sh", "-c", cmd).CombinedOutput()
-			if ee, isExit := err.(*exec.ExitError); !isExit || ee.ExitCode() != 2 || !strings.Contains(string(out), "solo lo escribe") {
+			if ee, isExit := err.(*exec.ExitError); !isExit || ee.ExitCode() != 2 || !strings.Contains(string(out), "está protegido") || !strings.Contains(string(out), "config.yaml lo edita una persona") {
 				t.Fatalf("%s hook: err=%v out=%q", f, err, out)
 			}
 		}

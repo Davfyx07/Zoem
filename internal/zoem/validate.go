@@ -23,7 +23,7 @@ var (
 	reBugID     = regexp.MustCompile(`^BUG-\d{3}$`)
 	reStoryID   = regexp.MustCompile(`^HU-\d{3}$`)
 	reVersion   = regexp.MustCompile(`^(\d+)\.\d+$`)
-	reGherkin   = []*regexp.Regexp{regexp.MustCompile(`\bdado\b`), regexp.MustCompile(`\bcuando\b`), regexp.MustCompile(`\bentonces\b`)}
+	reGherkin   = []*regexp.Regexp{regexp.MustCompile(`\bdad[oa]s?\b`), regexp.MustCompile(`\bcuando\b`), regexp.MustCompile(`\bentonces\b`)}
 	vagueTerms  = []string{"rápido", "rápida", "amigable", "robusto", "robusta", "eficiente", "fácil", "intuitivo", "intuitiva", "y/o", "etc.", "entre otros"}
 	stripAccent = strings.NewReplacer("á", "a", "é", "e", "í", "i", "ó", "o", "ú", "u")
 )
@@ -453,9 +453,9 @@ func (v *validator) story(s *Story) {
 // vague avisa de los términos ambiguos de text, sin distinguir tildes.
 func (v *validator) vague(id, text string) {
 	t := normalize(text)
-	for _, term := range vagueTerms {
-		if strings.Contains(t, normalize(term)) {
-			v.add(Warning, id, "término vago: %s", term)
+	for i, re := range vagueRes {
+		if re.MatchString(t) {
+			v.add(Warning, id, "término vago: %s", vagueTerms[i])
 		}
 	}
 }
@@ -487,3 +487,18 @@ func storyInScope(s *Story, scope []string) bool {
 	}
 	return len(scope) == 0
 }
+
+// vagueRes busca cada término vago como palabra completa y sin tildes, para
+// que "facilitar" no cuente como "fácil" ni "deficiente" como "eficiente".
+var vagueRes = func() []*regexp.Regexp {
+	res := make([]*regexp.Regexp, len(vagueTerms))
+	for i, term := range vagueTerms {
+		n := normalize(term)
+		expr := `\b` + regexp.QuoteMeta(n)
+		if last := n[len(n)-1]; last >= 'a' && last <= 'z' {
+			expr += `\b`
+		}
+		res[i] = regexp.MustCompile(expr)
+	}
+	return res
+}()

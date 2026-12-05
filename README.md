@@ -148,9 +148,9 @@ Cada skill termina diciendo cuál es la siguiente y qué tiene que estar en verd
 
 ## Un recorrido real
 
-Las salidas son reales, copiadas de una ejecución.
+Las salidas son reales, copiadas de una ejecución. Entre comando y comando se editan los `.md` (eso lo hacen el agente o tú). Abajo se indica qué se editó en cada paso.
 
-**1. Requisito e historia.** La historia todavía no tiene estimación:
+**1. Requisito e historia.** Tras `nuevo req` se completan las propiedades del requisito (`declaracion` con "deberá", `prioridad`, `verificacion`) y, con el visto bueno, queda `estado: Aprobado` y `version: "1.0"`. Tras `nuevo hu` se completan `como`, `quiero`, `para`, `requisitos`, un escenario y `estado: Aprobada`, pero **se olvida la estimación**:
 ```
 $ zoem nuevo req --tipo FUN --titulo "Inicio de sesión con OTP"
 creado: zoem/requisitos/REQ-FUN-001.md
@@ -162,7 +162,7 @@ aviso: REQ-FUN-001: verificación 'Prueba' sin casos
 resultado: 1 errores, 1 avisos
 ```
 
-**2. Caso de prueba (antes del código).** Zoem exige congelarlo antes de construir:
+**2. Caso de prueba (antes del código).** Se añade `estimacion: 3` a la historia. Tras `nuevo tc` se completan `historia`, `escenario`, `nivel`, `tipo`, `prioridad`, `esperado`, `automatizada: true` y `archivo`, y se escriben el test (en rojo) y el `pruebas.comando` de `config.yaml`. Zoem exige congelar antes de construir:
 ```
 $ zoem nuevo tc --req REQ-FUN-001 --titulo "Login con OTP válido"
 creado: zoem/pruebas/TC-FUN-001-A.md
@@ -195,7 +195,7 @@ error: TC-FUN-001-A: prueba congelada modificada: tests/tc_fun_001_a_test.sh
 resultado: 1 errores, 0 avisos
 ```
 
-**5. Implementar de verdad, verificar y exportar:**
+**5. Se deshace el cambio del test, se implementa el código de verdad, se verifica y se exporta.** Pasar el requisito a `Implementado` o `Verificado` **no** rompe el congelado, porque se congela el contrato, no el estado:
 ```
 $ zoem resultados
 TC-FUN-001-A: Aprobado / Pass
@@ -227,7 +227,7 @@ zoem/
   rapido/<tema>.md       # modo rápido
   config.yaml            # comando de tests y catálogos propios
   resultados.yaml        # solo lo escriben `zoem resultados` o una persona
-  zoem.lock              # solo lo escribe `zoem congelar` (compatible con `sha256sum -c`)
+  zoem.lock              # solo lo escribe `zoem congelar`: hash del contrato de cada artefacto y de cada test
   zoem.xlsx, informe.md  # generados por `zoem exportar`
 ```
 
@@ -340,7 +340,7 @@ catalogos:                   # opcional: sustituye un catálogo completo
 **Ambigüedad.** Avisa de términos vagos como rápido, fácil, intuitivo, robusto, eficiente, amigable, y/o, etc. o entre otros. No distingue tildes y se aplica a declaraciones, historias y escenarios. Lo que una lista no ve lo revisa el agente `revisor`.
 
 **Protección contra trampas.** Pensada para un agente descuidado, no malicioso:
-- Las pruebas congeladas tienen hash.
+- Las pruebas congeladas tienen hash. En los `.md` se congela el **contrato**: las propiedades, sin el `estado` (que avanza a Implementado o Verificado) ni las notas del cuerpo. Los archivos de test se congelan enteros.
 - `resultados` ejecuta los tests él mismo y rechaza un JUnit anterior a la ejecución.
 - Un Pass antiguo se pierde si el test ya no se ejecuta.
 - Los hooks impiden que el agente edite `resultados.yaml`, `zoem.lock` y `config.yaml`.

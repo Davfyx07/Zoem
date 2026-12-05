@@ -34,7 +34,7 @@ func TestFreezeRefusesDraftStory(t *testing.T) {
 func TestValidateDetectsModifiedStory(t *testing.T) {
 	p := storyProject(t, "Aprobada", true)
 	mustFreeze(t, p, nil)
-	appendTo(t, p, storyPath, "nota nueva\n")
+	rewrite(t, p, storyPath, "quiero: iniciar sesión", "quiero: cerrar sesión")
 	if fs := Validate(reload(t, p), Options{}); !has(fs, Error, "HU-001", "historia modificada tras congelar") {
 		t.Fatalf("%+v", fs)
 	}

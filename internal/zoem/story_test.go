@@ -123,3 +123,24 @@ func TestNewStory(t *testing.T) {
 		t.Fatalf("%+v %+v", p.Stories, p.LoadErrors)
 	}
 }
+
+func TestGherkinAcceptsDadaDadosDadas(t *testing.T) {
+	for _, kw := range []string{"DADA", "Dados", "dadas"} {
+		hu := edit(validStory("HU-001", "Aprobada", "REQ-FUN-001"), "DADO que tengo", kw+" que tengo")
+		p := project(t, map[string]string{reqPath: validReq("REQ-FUN-001", "Aprobado"), storyPath: hu})
+		if has(Validate(p, Options{}), Error, "HU-001", "sin Dado/Cuando/Entonces") {
+			t.Errorf("%s rejected", kw)
+		}
+	}
+}
+
+func TestVagueTermsMatchWholeWords(t *testing.T) {
+	for _, text := range []string{"deberá facilitar el acceso", "deberá marcar el lote deficiente"} {
+		p := project(t, map[string]string{reqPath: edit(validReq("REQ-FUN-001", "Aprobado"), "deberá guardarlo.", text+".")})
+		for _, f := range Validate(p, Options{}) {
+			if strings.Contains(f.Msg, "término vago") {
+				t.Errorf("%q: %s", text, f.Msg)
+			}
+		}
+	}
+}

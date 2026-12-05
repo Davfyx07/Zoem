@@ -17,32 +17,32 @@
           {
             "type": "command",
             "if": "Edit(**/zoem/resultados.yaml)",
-            "command": "echo 'zoem: ese archivo solo lo escribe la CLI (zoem resultados / zoem congelar) o una persona a mano' >&2; exit 2"
+            "command": "echo 'zoem: archivo está protegido: resultados.yaml lo escribe `zoem resultados`, zoem.lock lo escribe `zoem congelar` y config.yaml lo edita una persona. No lo escribas tampoco por Bash: pide al usuario que lo haga.' >&2; exit 2"
           },
           {
             "type": "command",
             "if": "Write(**/zoem/resultados.yaml)",
-            "command": "echo 'zoem: ese archivo solo lo escribe la CLI (zoem resultados / zoem congelar) o una persona a mano' >&2; exit 2"
+            "command": "echo 'zoem: archivo está protegido: resultados.yaml lo escribe `zoem resultados`, zoem.lock lo escribe `zoem congelar` y config.yaml lo edita una persona. No lo escribas tampoco por Bash: pide al usuario que lo haga.' >&2; exit 2"
           },
           {
             "type": "command",
             "if": "Edit(**/zoem/zoem.lock)",
-            "command": "echo 'zoem: ese archivo solo lo escribe la CLI (zoem resultados / zoem congelar) o una persona a mano' >&2; exit 2"
+            "command": "echo 'zoem: archivo está protegido: resultados.yaml lo escribe `zoem resultados`, zoem.lock lo escribe `zoem congelar` y config.yaml lo edita una persona. No lo escribas tampoco por Bash: pide al usuario que lo haga.' >&2; exit 2"
           },
           {
             "type": "command",
             "if": "Write(**/zoem/zoem.lock)",
-            "command": "echo 'zoem: ese archivo solo lo escribe la CLI (zoem resultados / zoem congelar) o una persona a mano' >&2; exit 2"
+            "command": "echo 'zoem: archivo está protegido: resultados.yaml lo escribe `zoem resultados`, zoem.lock lo escribe `zoem congelar` y config.yaml lo edita una persona. No lo escribas tampoco por Bash: pide al usuario que lo haga.' >&2; exit 2"
           },
           {
             "type": "command",
             "if": "Edit(**/zoem/config.yaml)",
-            "command": "echo 'zoem: ese archivo solo lo escribe la CLI (zoem resultados / zoem congelar) o una persona a mano' >&2; exit 2"
+            "command": "echo 'zoem: archivo está protegido: resultados.yaml lo escribe `zoem resultados`, zoem.lock lo escribe `zoem congelar` y config.yaml lo edita una persona. No lo escribas tampoco por Bash: pide al usuario que lo haga.' >&2; exit 2"
           },
           {
             "type": "command",
             "if": "Write(**/zoem/config.yaml)",
-            "command": "echo 'zoem: ese archivo solo lo escribe la CLI (zoem resultados / zoem congelar) o una persona a mano' >&2; exit 2"
+            "command": "echo 'zoem: archivo está protegido: resultados.yaml lo escribe `zoem resultados`, zoem.lock lo escribe `zoem congelar` y config.yaml lo edita una persona. No lo escribas tampoco por Bash: pide al usuario que lo haga.' >&2; exit 2"
           }
         ]
       }

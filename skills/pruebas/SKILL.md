@@ -8,8 +8,11 @@ description: Escribe los casos de prueba y los tests de aceptación a partir de 
 Requisito previo: historias `Aprobada` (`zoem validar --fase pruebas --req ...`).
 
 ## 1. Configurar el runner
-Si `zoem/config.yaml` no tiene `pruebas.comando`, propónlo según el stack y
-pide confirmación. Tiene que generar **JUnit XML** en `pruebas.junit`:
+Si `zoem/config.yaml` no tiene `pruebas.comando`, propón su contenido según el
+stack y **pide al usuario que lo guarde él**: el plugin te impide escribir ese
+archivo (ni con Edit/Write ni por Bash), porque elegir cómo se ejecutan los
+tests no puede depender del agente. Tiene que generar **JUnit XML** en
+`pruebas.junit`:
 
 | Stack | comando |
 |---|---|
