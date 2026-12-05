@@ -1,0 +1,51 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(git commit*)",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/zoem\" validar 1>&2 || exit 2"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Edit(**/zoem/resultados.yaml)",
+            "command": "echo 'zoem: ese archivo solo lo escribe la CLI (zoem resultados / zoem congelar) o una persona a mano' >&2; exit 2"
+          },
+          {
+            "type": "command",
+            "if": "Write(**/zoem/resultados.yaml)",
+            "command": "echo 'zoem: ese archivo solo lo escribe la CLI (zoem resultados / zoem congelar) o una persona a mano' >&2; exit 2"
+          },
+          {
+            "type": "command",
+            "if": "Edit(**/zoem/zoem.lock)",
+            "command": "echo 'zoem: ese archivo solo lo escribe la CLI (zoem resultados / zoem congelar) o una persona a mano' >&2; exit 2"
+          },
+          {
+            "type": "command",
+            "if": "Write(**/zoem/zoem.lock)",
+            "command": "echo 'zoem: ese archivo solo lo escribe la CLI (zoem resultados / zoem congelar) o una persona a mano' >&2; exit 2"
+          },
+          {
+            "type": "command",
+            "if": "Edit(**/zoem/config.yaml)",
+            "command": "echo 'zoem: ese archivo solo lo escribe la CLI (zoem resultados / zoem congelar) o una persona a mano' >&2; exit 2"
+          },
+          {
+            "type": "command",
+            "if": "Write(**/zoem/config.yaml)",
+            "command": "echo 'zoem: ese archivo solo lo escribe la CLI (zoem resultados / zoem congelar) o una persona a mano' >&2; exit 2"
+          }
+        ]
+      }
+    ]
+  }
+}

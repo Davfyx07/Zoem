@@ -1,0 +1,14 @@
+{
+  "name": "zoem",
+  "description": "Zoem: ciclo de vida del software guiado por requisitos trazables a tests.",
+  "owner": {
+    "name": "Davfyx07"
+  },
+  "plugins": [
+    {
+      "name": "zoem",
+      "source": "./",
+      "description": "Ciclo de vida del software guiado por requisitos trazables a tests."
+    }
+  ]
+}

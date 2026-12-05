@@ -1,0 +1,9 @@
+{
+  "name": "zoem",
+  "version": "0.1.0",
+  "description": "Lleva un proyecto de la idea al código verificado, con requisitos trazables a tests: levantamiento, requisitos ISO 29148, historias de usuario, arquitectura, UI, pruebas congeladas, TDD, revisión y despliegue.",
+  "author": {
+    "name": "Davfyx07"
+  },
+  "license": "MIT"
+}
