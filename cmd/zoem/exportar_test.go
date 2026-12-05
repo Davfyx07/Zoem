@@ -24,3 +24,13 @@ func TestExportarBadFormat(t *testing.T) {
 		t.Fatalf("code=%d err=%q", code, errs)
 	}
 }
+
+func TestExportarXlsx(t *testing.T) {
+	mkProject(t, map[string]string{"zoem/requisitos/REQ-FUN-001.md": okReq})
+	if code, out, errs := runCmd("exportar"); code != 0 || !strings.Contains(out, "exportado: zoem/zoem.xlsx") {
+		t.Fatalf("code=%d out=%q err=%q", code, out, errs)
+	}
+	if _, err := os.Stat("zoem/zoem.xlsx"); err != nil {
+		t.Fatal(err)
+	}
+}
