@@ -258,4 +258,3 @@ func (v *validator) results() {
 
 // phase aplica las reglas de entrada de opt.Phase; las implementa la Task 6.
 func (v *validator) phase(opt Options) []Finding { return nil }
-
