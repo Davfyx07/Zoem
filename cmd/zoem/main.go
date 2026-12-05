@@ -25,7 +25,7 @@ var commands = map[string]command{
 	"validar":    cmdValidar,
 	"estado":     notImplemented,
 	"congelar":   cmdCongelar,
-	"resultados": notImplemented,
+	"resultados": cmdResultados,
 }
 
 func notImplemented(_ []string, _, stderr io.Writer) int {
