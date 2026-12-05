@@ -290,6 +290,28 @@ func (v *validator) phase(opt Options) []Finding {
 	if opt.Phase == PhaseBuild {
 		lock, _ = readLock(v.p.Root) // un lock ilegible ya lo reporta checkLock
 	}
+	for i := range v.p.Stories {
+		s := &v.p.Stories[i]
+		if !storyInScope(s, opt.Scope) {
+			continue
+		}
+		switch opt.Phase {
+		case PhaseTests:
+			if s.Status == "Borrador" || s.Status == "En revisión" {
+				add(s.ID, "fase pruebas: %s no está aprobada", s.ID)
+			}
+		case PhaseBuild:
+			for _, name := range scenarioNames(s.Scenarios) {
+				covered := false
+				for _, tc := range v.p.Tests {
+					covered = covered || (tc.Story == s.ID && normalize(tc.Scenario) == normalize(name))
+				}
+				if !covered {
+					add(s.ID, "INVEST-Testeable: el escenario '%s' de %s no tiene caso de prueba", name, s.ID)
+				}
+			}
+		}
+	}
 	for i := range v.p.Reqs {
 		r := &v.p.Reqs[i]
 		if !inScope(r.ID, opt.Scope) {
@@ -454,4 +476,14 @@ func containsNormalized(list []string, s string) bool {
 		}
 	}
 	return false
+}
+
+// storyInScope indica si la historia toca algún requisito del alcance.
+func storyInScope(s *Story, scope []string) bool {
+	for _, r := range s.Requirements {
+		if inScope(r, scope) {
+			return true
+		}
+	}
+	return len(scope) == 0
 }

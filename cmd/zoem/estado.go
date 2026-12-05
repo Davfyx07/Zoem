@@ -23,10 +23,10 @@ func cmdEstado(args []string, stdout, stderr io.Writer) int {
 	}
 	rows := zoem.StatusRows(p, scope)
 	tw := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(tw, "REQ\tESTADO\tCASOS\tCONGELADOS\tPASS/FAIL\tSIGUIENTE")
+	fmt.Fprintln(tw, "REQ\tESTADO\tHU\tCASOS\tCONGELADOS\tPASS/FAIL\tSIGUIENTE")
 	verified := 0
 	for _, r := range rows {
-		fmt.Fprintf(tw, "%s\t%s\t%d\t%d\t%d/%d\t%s\n", r.ReqID, r.Declared, r.Cases, r.Frozen, r.Pass, r.Fail, r.Next)
+		fmt.Fprintf(tw, "%s\t%s\t%d\t%d\t%d\t%d/%d\t%s\n", r.ReqID, r.Declared, r.Stories, r.Cases, r.Frozen, r.Pass, r.Fail, r.Next)
 		if r.Declared == "Verificado" {
 			verified++
 		}

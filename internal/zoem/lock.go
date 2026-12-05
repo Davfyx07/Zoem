@@ -23,6 +23,10 @@ func Freeze(p *Project, scope []string) (changes []string, problems []Finding, e
 	for _, tc := range p.Tests {
 		byReq[tc.Requirement] = append(byReq[tc.Requirement], tc)
 	}
+	stories := map[string]Story{}
+	for _, s := range p.Stories {
+		stories[s.ID] = s
+	}
 	fresh := map[string]bool{} // rutas que pertenecen al alcance
 	for _, r := range p.Reqs {
 		if !inScope(r.ID, scope) {
@@ -43,6 +47,14 @@ func Freeze(p *Project, scope []string) (changes []string, problems []Finding, e
 				problems = append(problems, Finding{Error, tc.ID, "caso incompleto: nivel, tipo, prioridad y esperado son obligatorios para congelar"})
 			}
 			fresh[tc.File] = true
+			if tc.Story != "" {
+				s, ok := stories[tc.Story]
+				if !ok || (s.Status != "Aprobada" && s.Status != "Implementada" && s.Status != "Verificada") {
+					problems = append(problems, Finding{Error, tc.ID, tc.Story + " no está aprobada"})
+				} else {
+					fresh[s.File] = true
+				}
+			}
 			if tc.Automated {
 				if _, err := os.Stat(filepath.Join(p.Root, tc.TestFile)); tc.TestFile == "" || err != nil {
 					problems = append(problems, Finding{Error, tc.ID, "el archivo de test no existe: " + tc.TestFile})
@@ -93,10 +105,17 @@ func Freeze(p *Project, scope []string) (changes []string, problems []Finding, e
 // los YAML de los REQ y TC del alcance y los archivos de test que ningún
 // caso fuera del alcance referencia.
 func ownedByScope(p *Project, scope []string) func(string) bool {
-	external := map[string]bool{}
+	storyFile := map[string]string{}
+	for _, s := range p.Stories {
+		storyFile[s.ID] = s.File
+	}
+	external := map[string]bool{} // archivos que usan casos fuera del alcance
 	for _, tc := range p.Tests {
-		if !inScope(tc.Requirement, scope) && tc.TestFile != "" {
-			external[tc.TestFile] = true
+		if !inScope(tc.Requirement, scope) {
+			external[tc.TestFile] = tc.TestFile != ""
+			if f := storyFile[tc.Story]; f != "" {
+				external[f] = true
+			}
 		}
 	}
 	return func(path string) bool {
@@ -199,6 +218,8 @@ func checkLock(p *Project) []Finding {
 		case got == want:
 		case strings.HasPrefix(path, ReqDir+"/"):
 			out = append(out, Finding{Error, id, "requisito modificado tras congelar: volver a aprobar y congelar"})
+		case strings.HasPrefix(path, StoryDir+"/"):
+			out = append(out, Finding{Error, id, "historia modificada tras congelar: volver a aprobar y congelar"})
 		default:
 			out = append(out, Finding{Error, id, "prueba congelada modificada: " + path})
 		}

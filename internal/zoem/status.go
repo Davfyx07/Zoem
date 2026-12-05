@@ -4,9 +4,9 @@ import "sort"
 
 // StatusRow es la situación de un requisito y su siguiente paso sugerido.
 type StatusRow struct {
-	ReqID, Declared           string
-	Cases, Frozen, Pass, Fail int
-	Next, Contradiction       string
+	ReqID, Declared                    string
+	Stories, Cases, Frozen, Pass, Fail int
+	Next, Contradiction                string
 }
 
 // StatusRows calcula el estado de cada REQ de scope (vacío = todos), por ID.
@@ -22,6 +22,11 @@ func StatusRows(p *Project, scope []string) []StatusRow {
 			continue
 		}
 		row := StatusRow{ReqID: r.ID, Declared: r.Status, Cases: len(byReq[r.ID])}
+		for _, s := range p.Stories {
+			if contains(s.Requirements, r.ID) {
+				row.Stories++
+			}
+		}
 		automated := 0
 		for _, tc := range byReq[r.ID] {
 			_, yamlFrozen := lock[tc.File]
