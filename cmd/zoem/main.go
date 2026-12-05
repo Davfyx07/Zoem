@@ -40,6 +40,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprint(stderr, usage)
 		return 2
 	}
+	switch args[0] {
+	case "-h", "--help", "ayuda":
+		fmt.Fprint(stdout, usage)
+		return 0
+	}
 	cmd, ok := commands[args[0]]
 	if !ok {
 		fmt.Fprintf(stderr, "zoem: comando desconocido: %q\n\n%s", args[0], usage)
