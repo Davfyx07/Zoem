@@ -259,5 +259,3 @@ func (v *validator) results() {
 // phase aplica las reglas de entrada de opt.Phase; las implementa la Task 6.
 func (v *validator) phase(opt Options) []Finding { return nil }
 
-// checkLock compara zoem.lock con los archivos actuales; lo implementa la Task 5.
-func checkLock(p *Project) []Finding { return nil }

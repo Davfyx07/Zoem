@@ -18,7 +18,9 @@ import (
 func FindRoot(start string) string {
 	for _, marker := range []string{Dir, ".git"} {
 		for d := start; ; d = filepath.Dir(d) {
-			if _, err := os.Stat(filepath.Join(d, marker)); err == nil {
+			// zoem/ tiene que ser un directorio (un binario llamado zoem no cuenta);
+			// .git puede ser un archivo en los worktrees.
+			if fi, err := os.Stat(filepath.Join(d, marker)); err == nil && (marker == ".git" || fi.IsDir()) {
 				return d
 			}
 			if filepath.Dir(d) == d {

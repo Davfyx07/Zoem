@@ -127,3 +127,15 @@ func TestFindRootDefaultsToStart(t *testing.T) {
 		t.Fatalf("got %s", got)
 	}
 }
+
+func TestFindRootIgnoresFileNamedZoem(t *testing.T) {
+	root := t.TempDir()
+	proj := filepath.Join(root, "proj")
+	if err := os.MkdirAll(filepath.Join(proj, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, root, "zoem", "binario") // un archivo, no el directorio zoem/
+	if got := FindRoot(proj); got != proj {
+		t.Fatalf("got %s want %s", got, proj)
+	}
+}

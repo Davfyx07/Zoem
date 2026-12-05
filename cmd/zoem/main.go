@@ -24,7 +24,7 @@ var commands = map[string]command{
 	"nuevo":      cmdNuevo,
 	"validar":    cmdValidar,
 	"estado":     notImplemented,
-	"congelar":   notImplemented,
+	"congelar":   cmdCongelar,
 	"resultados": notImplemented,
 }
 
