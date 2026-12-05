@@ -1,0 +1,14 @@
+#!/bin/sh
+# Lanza el binario de zoem compilado para este sistema (ver `make dist`).
+os=$(uname -s | tr '[:upper:]' '[:lower:]')
+case $(uname -m) in
+	x86_64) arch=amd64 ;;
+	aarch64 | arm64) arch=arm64 ;;
+	*) arch=$(uname -m) ;;
+esac
+bin="$(dirname "$0")/../dist/zoem-$os-$arch"
+if [ ! -x "$bin" ]; then
+	echo "zoem: falta dist/zoem-$os-$arch; ejecuta 'make dist' en el plugin" >&2
+	exit 2
+fi
+exec "$bin" "$@"

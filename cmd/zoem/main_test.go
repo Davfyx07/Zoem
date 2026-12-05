@@ -25,3 +25,12 @@ func TestRunUnknownCommand(t *testing.T) {
 		t.Fatal(errb.String())
 	}
 }
+
+func TestRunHelp(t *testing.T) {
+	for _, arg := range []string{"--help", "-h", "ayuda"} {
+		var out, errb bytes.Buffer
+		if code := run([]string{arg}, &out, &errb); code != 0 || !strings.Contains(out.String(), "uso: zoem <comando>") {
+			t.Fatalf("%s: code=%d out=%q", arg, code, out.String())
+		}
+	}
+}

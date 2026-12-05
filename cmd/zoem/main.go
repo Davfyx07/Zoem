@@ -16,6 +16,7 @@ comandos:
   estado      muestra en qué fase está cada requisito y qué falta
   congelar    fija con hash las pruebas aprobadas
   resultados  ejecuta los tests y registra sus resultados
+  ayuda       muestra esta ayuda (también -h, --help)
 `
 
 type command func(args []string, stdout, stderr io.Writer) int
